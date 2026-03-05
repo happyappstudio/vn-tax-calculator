@@ -8,275 +8,335 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
-import com.happyappstudio.vntax.core.salary.SalaryTaxResult
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.ui.components.*
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 @Composable
 fun SalaryMonthlyScreen(
     onBack: () -> Unit = {}
 ) {
 
-    var selectedYear by remember { mutableStateOf("2025") }
-    var selectedMonth by remember { mutableStateOf("1") }
-
-    var grossIncome by remember { mutableStateOf("") }
-    var insuranceMode by remember { mutableStateOf("GROSS") }
-    var customInsuranceBase by remember { mutableStateOf("") }
-    var dependents by remember { mutableStateOf(0) }
-
-    var taxResult by remember { mutableStateOf<SalaryTaxResult?>(null) }
-    var grossError by remember { mutableStateOf<String?>(null) }
-    var insuranceError by remember { mutableStateOf<String?>(null) }
-
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val resultRequester = remember { BringIntoViewRequester() }
 
-    Scaffold(
-        topBar = {
-            AppTopBar(
-                title = "TNCN Theo Tháng",
-                onBack = onBack
-            )
+    val viewModel: SalaryMonthlyViewModel = viewModel()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentYear = LocalDate.now().year
+
+    LaunchedEffect(uiState.taxResult) {
+
+        if (uiState.taxResult != null) {
+
+            scrollState.animateScrollTo(scrollState.maxValue)
+
         }
+    }
+
+    AppScreenScaffold(
+        title = "TNCN Theo Tháng",
+        onBack = onBack
     ) { padding ->
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .pointerInput(Unit) {
-                    detectTapGestures {
-                        focusManager.clearFocus()
-                    }
-                }
-        ) {
+        if (!uiState.isInitialized) {
 
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp)
-                    .verticalScroll(scrollState)
+                    .padding(padding),
+                contentAlignment = Alignment.Center
             ) {
+                CircularProgressIndicator()
+            }
 
-                // ===== NĂM & THÁNG =====
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        AppDropdown(
-                            label = "Năm",
-                            value = selectedYear,
-                            options = listOf("2025", "2026"),
-                            onSelected = { selectedYear = it }
-                        )
-                    }
+            return@AppScreenScaffold
+        }
 
-                    Box(modifier = Modifier.weight(1f)) {
-                        AppDropdown(
-                            label = "Tháng",
-                            value = selectedMonth,
-                            options = (1..12).map { it.toString() },
-                            onSelected = { selectedMonth = it }
-                        )
-                    }
-                }
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .fillMaxSize()
+                .padding(20.dp)
+                .verticalScroll(scrollState)
+                .pointerInput(Unit) {
+                    detectTapGestures { focusManager.clearFocus() }
+                },
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
 
-                SpacerL()
+            // ===== YEAR / MONTH =====
 
-                // ===== THU NHẬP =====
-                AppTextField(
-                    value = grossIncome,
-                    onValueChange = {
-                        grossIncome = it
-                        grossError = null
-                    },
-                    label = "Thu nhập Gross",
-                    isCurrency = true,
-                    error = grossError
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 
-                if (grossError != null) {
-                    SpacerS()
-                    Text(
-                        text = grossError!!,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                Box(Modifier.weight(1f)) {
 
-                SpacerL()
+                    AppDropdown(
+                        label = "Năm",
+                        value = uiState.selectedYear,
+                        options = (currentYear - 1..currentYear + 1)
+                            .map { it.toString() },
+                        onSelected = {
 
-                // ===== BẢO HIỂM =====
-                Text(
-                    text = "Mức đóng bảo hiểm",
-                    fontWeight = FontWeight.Medium
-                )
-
-                SpacerS()
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-
-                    RadioButton(
-                        selected = insuranceMode == "GROSS",
-                        onClick = { insuranceMode = "GROSS" }
-                    )
-                    Text("Theo Gross")
-
-                    SpacerM()
-
-                    RadioButton(
-                        selected = insuranceMode == "CUSTOM",
-                        onClick = { insuranceMode = "CUSTOM" }
-                    )
-                    Text("Nhập riêng")
-                }
-
-                if (insuranceMode == "CUSTOM") {
-                    SpacerS()
-
-                    AppTextField(
-                        value = customInsuranceBase,
-                        onValueChange = {
-                            customInsuranceBase = it
-                            insuranceError = null
-                        },
-                        label = "Mức lương đóng BH",
-                        keyboardType = KeyboardType.Number,
-                        isCurrency = true
-                    )
-
-                    if (insuranceError != null) {
-                        SpacerS()
-                        Text(
-                            text = insuranceError!!,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-
-                SpacerL()
-
-                // ===== NGƯỜI PHỤ THUỘC =====
-                Text(
-                    text = "Số người phụ thuộc",
-                    fontWeight = FontWeight.Medium
-                )
-
-                SpacerS()
-
-                AppNumberPicker(
-                    value = dependents,
-                    onDecrease = { if (dependents > 0) dependents-- },
-                    onIncrease = { dependents++ }
-                )
-
-                SpacerXL()
-
-                // ===== BUTTON =====
-                AppButton(
-                    text = "TÍNH",
-                    onClick = {
-
-                        val gross = grossIncome.toLongOrNull()
-
-                        if (gross == null || gross <= 0) {
-                            grossError = "Vui lòng nhập thu nhập hợp lệ"
-                            return@AppButton
-                        }
-
-                        val customBase = if (insuranceMode == "CUSTOM") {
-
-                            val value = customInsuranceBase.toLongOrNull()
-
-                            if (value == null || value <= 0) {
-                                insuranceError = "Vui lòng nhập mức đóng bảo hiểm hợp lệ"
-                                return@AppButton
+                            viewModel.update { s ->
+                                s.copy(selectedYear = it)
                             }
 
-                            value
-                        } else {
-                            null
+                            viewModel.loadData()
                         }
+                    )
+                }
 
-                        val result = SalaryTaxCalculator.calculate(
-                            year = selectedYear.toInt(),
-                            grossIncome = gross,
-                            insuranceMode = insuranceMode,
-                            customInsuranceBase = customBase,
-                            dependents = dependents
-                        )
+                Box(Modifier.weight(1f)) {
 
-                        taxResult = result
+                    AppDropdown(
+                        label = "Tháng",
+                        value = uiState.selectedMonth,
+                        options = (1..12).map { it.toString() },
+                        onSelected = {
 
-                        coroutineScope.launch {
-                            resultRequester.bringIntoView()
+                            viewModel.update { s ->
+                                s.copy(selectedMonth = it)
+                            }
+
+                            viewModel.loadData()
                         }
-                    }
-                )
+                    )
+                }
+            }
 
-                SpacerL()
+            // ===== INCOME =====
 
-                // ===== RESULT =====
-                if (taxResult != null) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
 
-                    val gross = grossIncome.toLongOrNull() ?: 0
-                    val netIncome =
-                        gross - taxResult!!.insurance - taxResult!!.tax
+                Box(Modifier.weight(1f)) {
+
+                    AppTextField(
+                        value = uiState.grossIncome,
+                        onValueChange = {
+                            viewModel.update { s ->
+                                s.copy(grossIncome = it, grossError = null)
+                            }
+                        },
+                        label = "Lương tháng",
+                        isCurrency = true,
+                        error = uiState.grossError
+                    )
+                }
+
+                Box(Modifier.weight(1f)) {
+
+                    AppTextField(
+                        value = uiState.nonTaxableAllowance,
+                        onValueChange = {
+                            viewModel.update { s ->
+                                s.copy(nonTaxableAllowance = it)
+                            }
+                        },
+                        label = "Phụ cấp",
+                        isCurrency = true
+                    )
+                }
+            }
+
+            // ===== INSURANCE =====
+            val insuranceLabel =
+                if (uiState.insuranceMode == "GROSS")
+                    "Theo lương tháng"
+                else
+                    "Mức khác"
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                Box(
+                    modifier =
+                        if (uiState.insuranceMode == "CUSTOM")
+                            Modifier.weight(1f)
+                        else
+                            Modifier.fillMaxWidth()
+                ) {
 
                     val insuranceLabel =
-                        if (insuranceMode == "GROSS")
-                            "Bảo hiểm (10.5% Gross)"
+                        if (uiState.insuranceMode == "GROSS")
+                            "Theo lương"
                         else
-                            "Bảo hiểm (10.5% Mức đóng)"
+                            "Mức khác"
 
-                    AppCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .bringIntoViewRequester(resultRequester)
-                    ) {
+                    AppDropdown(
+                        label = "Mức đóng BH",
+                        value = insuranceLabel,
+                        options = listOf(
+                            "Theo lương",
+                            "Mức khác"
+                        ),
+                        onSelected = {
 
-                        ResultRow("Gross", MoneyFormatter.format(gross))
+                            viewModel.update { s ->
 
-                        ResultRow(
-                            insuranceLabel,
-                            MoneyFormatter.format(taxResult!!.insurance)
-                        )
+                                s.copy(
+                                    insuranceMode =
+                                        if (it == "Theo lương")
+                                            "GROSS"
+                                        else
+                                            "CUSTOM"
+                                )
+                            }
+                        }
+                    )
+                }
 
-                        ResultRow(
-                            "Thu nhập tính thuế",
-                            MoneyFormatter.format(taxResult!!.taxableIncome)
-                        )
+                if (uiState.insuranceMode == "CUSTOM") {
 
-                        Divider(modifier = Modifier.padding(vertical = 8.dp))
+                    Box(Modifier.weight(1f)) {
 
-                        ResultRow(
-                            "Thuế phải nộp",
-                            MoneyFormatter.format(taxResult!!.tax),
-                            bold = true
-                        )
-
-                        SpacerM()
-
-                        ResultRow(
-                            "LƯƠNG NET THỰC NHẬN",
-                            MoneyFormatter.format(netIncome),
-                            bold = true,
-                            highlight = true
+                        AppTextField(
+                            value = uiState.customInsuranceBase,
+                            onValueChange = {
+                                viewModel.update { s ->
+                                    s.copy(customInsuranceBase = it)
+                                }
+                            },
+                            label = "Lương đóng BH",
+                            isCurrency = true,
+                            error = uiState.insuranceError
                         )
                     }
+                }
+            }
 
-                    SpacerL()
+            // ===== DEPENDENTS =====
+
+            Text("Số người phụ thuộc", fontWeight = FontWeight.Normal, fontSize = 10.sp)
+
+            AppNumberPicker(
+                value = uiState.dependents,
+                onDecrease = {
+                    if (uiState.dependents > 0)
+                        viewModel.update { it.copy(dependents = it.dependents - 1) }
+                },
+                onIncrease = {
+                    viewModel.update { it.copy(dependents = it.dependents + 1) }
+                }
+            )
+
+            // ===== BUTTON =====
+
+            AppButton(
+                text = "TÍNH THUẾ",
+                onClick = {
+
+                    viewModel.calculate()
+                }
+            )
+
+            // ===== RESULT (chỉ hiển thị sau khi tính) =====
+
+            uiState.taxResult?.let { result ->
+
+                val gross = uiState.grossIncome.toLongOrNull() ?: 0
+                val allowance = uiState.nonTaxableAllowance.toLongOrNull() ?: 0
+
+                val personalDeduction =
+                    if (uiState.selectedYear == "2025") 11_000_000L
+                    else 15_500_000L
+
+                val dependentDeductionPerPerson =
+                    if (uiState.selectedYear == "2025") 4_400_000L
+                    else 6_200_000L
+
+                val dependentDeductionTotal =
+                    dependentDeductionPerPerson * uiState.dependents
+
+                AppCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bringIntoViewRequester(resultRequester)
+                ) {
+
+                    ResultRow(
+                        "Lương tháng",
+                        MoneyFormatter.format(gross),
+                        info="Lương tháng bạn nhận được"
+                    )
+
+                    ResultRow(
+                        "Phụ cấp không tính thuế",
+                        MoneyFormatter.format(allowance),
+                        info="Các khoản phụ cấp không tính thuế, bảo hiểm được ghi rõ trong HĐLD: ăn trưa, xăng xe..."
+                    )
+
+                    ResultRow(
+                        "Tổng thu nhập trước thuế",
+                        MoneyFormatter.format(gross + allowance),
+                        info="Tổng thu nhập trước thuế = Lương tháng + Phụ cấp không tính thuế"
+                    )
+
+                    HorizontalDivider(
+                        Modifier.padding(vertical = 8.dp)
+                    )
+
+                    ResultRow(
+                        "Bảo hiểm",
+                        MoneyFormatter.format(result.insurance),
+                        info="Tiền đóng Bảo hiểm = 10.5% * Mức lương đóng bảo hiểm (Gồm 8% Bảo hiểm xã hội (hưu trí, tử tuất) và 1.5% Bảo hiểm y tế (BHYT) và 1% Bảo hiểm thất nghiệp (BHTN)"
+                    )
+
+                    ResultRow(
+                        "Giảm trừ bản thân",
+                        MoneyFormatter.format(personalDeduction),
+                        info="Khoản giảm trừ gia cảnh cho bản thân người nộp thuế - cố định do nhà nước quy định"
+                    )
+
+                    ResultRow(
+                        "Giảm trừ phụ thuộc",
+                        MoneyFormatter.format(dependentDeductionTotal),
+                        info="Khoản giảm trừ gia cảnh cho những người phụ thuộc. Mỗi người phụ thuộc được giảm "+ MoneyFormatter.format(dependentDeductionPerPerson) + "đ"
+                    )
+
+                    HorizontalDivider(
+                        Modifier.padding(vertical = 8.dp)
+                    )
+
+                    ResultRow(
+                        "Thu nhập chịu thuế",
+                        MoneyFormatter.format(result.taxableIncome),
+                        bold = true,
+                        info="Thu nhập chịu thuế = Lương tháng - Bảo hiểm - Giảm trừ bản thân - Giảm trừ phụ thuộc"
+                    )
+
+                    ResultRow(
+                        "Thuế phải nộp",
+                        MoneyFormatter.format(result.tax),
+                        bold = true,
+                        info="Thuế phải nộp là thuế lũy tiến tính trên khoản Thu nhập chịu thuế"
+                    )
+
+                    HorizontalDivider(
+                        Modifier.padding(vertical = 8.dp)
+                    )
+
+                    ResultRow(
+                        "LƯƠNG NET THỰC NHẬN",
+                        MoneyFormatter.format(result.netIncome),
+                        bold = true,
+                        highlight = true,
+                        info="Lương NET = Tổng thu nhập trước thuế - Bảo hiểm - Thuế phải nộp"
+                    )
                 }
             }
         }

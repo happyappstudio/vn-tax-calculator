@@ -5,10 +5,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
-    primary = PurplePrimary,
-    secondary = PurpleDark,
+
+    primary = PrimaryBlue,
+    secondary = PrimaryBlueLight,
+
     background = BackgroundLight,
-    surface = CardBackground
+    surface = CardSurface,
+
+    onPrimary = Color.White,
+    onSurface = TextPrimary,
+
+    onSurfaceVariant = TextSecondary,
+
+    outlineVariant = Divider
 )
 
 @Composable

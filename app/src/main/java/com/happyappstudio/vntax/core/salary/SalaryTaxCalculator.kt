@@ -1,5 +1,15 @@
 package com.happyappstudio.vntax.core.salary
 
+import com.happyappstudio.vntax.core.utils.MoneyFormatter
+
+data class TaxBracketResult(
+    val lowerBound: Long,
+    val upperBound: Long?,
+    val rate: Int,
+    val taxablePortion: Long,
+    val taxAmount: Long
+)
+
 object SalaryTaxCalculator {
 
     private const val INSURANCE_RATE = 0.105   // 10.5%
@@ -7,6 +17,7 @@ object SalaryTaxCalculator {
     fun calculate(
         year: Int,
         grossIncome: Long,
+        nonTaxableAllowance: Long,
         insuranceMode: String,
         customInsuranceBase: Long?,
         dependents: Int
@@ -37,7 +48,8 @@ object SalaryTaxCalculator {
             return SalaryTaxResult(
                 insurance = insurance,
                 taxableIncome = 0,
-                tax = 0
+                tax = 0,
+                netIncome = grossIncome + nonTaxableAllowance - insurance
             )
         }
 
@@ -50,11 +62,12 @@ object SalaryTaxCalculator {
         return SalaryTaxResult(
             insurance = insurance,
             taxableIncome = taxableIncome,
-            tax = tax
+            tax = tax,
+            netIncome = grossIncome + nonTaxableAllowance - insurance - tax
         )
     }
 
-    private fun calculate2025Tax(income: Long): Long {
+    fun calculate2025Tax(income: Long): Long {
         return when {
             income <= 5_000_000 -> income * 5 / 100
             income <= 10_000_000 -> income * 10 / 100 - 250_000
@@ -66,7 +79,7 @@ object SalaryTaxCalculator {
         }
     }
 
-    private fun calculate2026Tax(income: Long): Long {
+    fun calculate2026Tax(income: Long): Long {
         return when {
             income <= 10_000_000 -> income * 5 / 100
             income <= 30_000_000 -> income * 10 / 100 - 500_000
@@ -75,10 +88,101 @@ object SalaryTaxCalculator {
             else -> income * 35 / 100 - 14_500_000
         }
     }
+
+    fun calculateBreakdown2025(taxableIncome: Long): List<TaxBracketResult> {
+
+        val brackets = listOf(
+            Triple(0L, 60_000_000L, 5),
+            Triple(60_000_000L, 120_000_000L, 10),
+            Triple(120_000_000L, 216_000_000L, 15),
+            Triple(216_000_000L, 384_000_000L, 20),
+            Triple(384_000_000L, 624_000_000L, 25),
+            Triple(624_000_000L, 960_000_000L, 30),
+            Triple(960_000_000L, null, 35)
+        )
+
+        var remaining = taxableIncome
+        val result = mutableListOf<TaxBracketResult>()
+
+        for ((lower, upper, rate) in brackets) {
+
+            if (remaining <= 0) break
+
+            val bracketLimit = if (upper != null) upper - lower else remaining
+
+            val portion = minOf(remaining, bracketLimit)
+
+            val tax = portion * rate / 100
+
+            result.add(
+                TaxBracketResult(
+                    lowerBound = lower,
+                    upperBound = upper,
+                    rate = rate,
+                    taxablePortion = portion,
+                    taxAmount = tax
+                )
+            )
+
+            remaining -= portion
+        }
+
+        return result
+    }
+
+    fun calculateBreakdown2026(taxableIncome: Long): List<TaxBracketResult> {
+
+        val brackets = listOf(
+            Triple(0L, 10_000_000L, 5),
+            Triple(10_000_000L, 30_000_000L, 10),
+            Triple(30_000_000L, 60_000_000L, 20),
+            Triple(60_000_000L, 100_000_000L, 30),
+            Triple(100_000_000L, null, 35)
+        )
+
+        var remaining = taxableIncome
+        val result = mutableListOf<TaxBracketResult>()
+
+        for ((lower, upper, rate) in brackets) {
+
+            if (remaining <= 0) break
+
+            val bracketLimit =
+                if (upper != null) upper - lower
+                else remaining
+
+            val portion = minOf(remaining, bracketLimit)
+
+            val tax = portion * rate / 100
+
+            result.add(
+                TaxBracketResult(
+                    lowerBound = lower,
+                    upperBound = upper,
+                    rate = rate,
+                    taxablePortion = portion,
+                    taxAmount = tax
+                )
+            )
+
+            remaining -= portion
+        }
+
+        return result
+    }
+
+    fun TaxBracketResult.rangeText(): String {
+        return if (upperBound != null) {
+            "${MoneyFormatter.format(lowerBound)} - ${MoneyFormatter.format(upperBound)}"
+        } else {
+            "Trên ${MoneyFormatter.format(lowerBound)}"
+        }
+    }
 }
 
 data class SalaryTaxResult(
     val insurance: Long,
     val taxableIncome: Long,
-    val tax: Long
+    val tax: Long,
+    val netIncome: Long
 )

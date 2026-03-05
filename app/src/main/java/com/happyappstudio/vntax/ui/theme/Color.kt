@@ -2,9 +2,19 @@ package com.happyappstudio.vntax.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val PurplePrimary = Color(0xFF5E35B1)     // tím sang
-val PurpleDark = Color(0xFF4527A0)
-val PurpleLight = Color(0xFFEDE7F6)
+// Primary accent (fintech blue)
+val PrimaryBlue = Color(0xFF2563EB)
+val PrimaryBlueLight = Color(0xFF60A5FA)
 
-val BackgroundLight = Color(0xFFF8F7FC)
-val CardBackground = Color(0xFFFFFFFF)
+// Background
+val BackgroundLight = Color(0xFFF8FAFC)
+
+// Surface
+val CardSurface = Color(0xFFFFFFFF)
+
+// Text
+val TextPrimary = Color(0xFF0F172A)
+val TextSecondary = Color(0xFF64748B)
+
+// Divider
+val Divider = Color(0xFFE5E7EB)

@@ -1,14 +1,28 @@
 package com.happyappstudio.vntax.core.utils
 
 import java.text.NumberFormat
+import java.text.ParseException
 import java.util.*
 
 object MoneyFormatter {
 
-    fun format(amount: Long?): String {
-        if (amount == null) return "---"
+    private val locale = Locale.forLanguageTag("vi-VN")
 
-        val formatter = NumberFormat.getInstance(Locale("vi", "VN"))
-        return formatter.format(amount) + " đ"
+    fun format(value: Long?): String {
+        if (value == null) return "-"
+
+        val formatter = NumberFormat.getInstance(locale)
+        return formatter.format(value)
+    }
+
+    fun parse(value: String): Long? {
+        if (value.isBlank()) return null
+
+        return try {
+            val formatter = NumberFormat.getInstance(locale)
+            formatter.parse(value.trim())?.toLong()
+        } catch (e: ParseException) {
+            null
+        }
     }
 }

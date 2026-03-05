@@ -1,10 +1,24 @@
 package com.happyappstudio.vntax.ui.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -13,79 +27,230 @@ import com.happyappstudio.vntax.ui.components.*
 @Composable
 fun HomeScreen(
     onNavigateSalary: () -> Unit = {},
-    onNavigateBusiness: () -> Unit = {},
+    onNavigateBusinessMonthly: () -> Unit = {},
+    onNavigateBusinessQuarter: () -> Unit = {},
+    onNavigateBusinessYear: () -> Unit = {},
     onNavigateSettlement: () -> Unit = {}
 ) {
 
-    var selectedYear by remember { mutableStateOf("2025") }
-
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp)
+            .background(MaterialTheme.colorScheme.background)
     ) {
 
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+
+            // ================= HEADER =================
+
+            HeaderSection()
+
+            // ================= CONTENT =================
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp)
+            ) {
+
+                HomeSection(title = "Thuế Thu Nhập Cá Nhân") {
+
+                    HomeCard(
+                        icon = Icons.AutoMirrored.Outlined.TrendingUp,
+                        title = "TNCN Theo Tháng",
+                        description = "Tính thuế thu nhập theo từng tháng",
+                        onClick = onNavigateSalary
+                    )
+
+                    HomeCard(
+                        icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                        title = "Quyết Toán Năm",
+                        description = "Tổng hợp và quyết toán thuế cả năm",
+                        onClick = onNavigateSettlement
+                    )
+                }
+
+                Spacer(Modifier.height(32.dp))
+
+                HomeSection(title = "Cá Nhân Kinh Doanh / Hộ Kinh Doanh") {
+
+                    HomeCard(
+                        icon = Icons.Outlined.CalendarMonth,
+                        title = "Theo Tháng",
+                        description = "Tính thuế kinh doanh - nộp theo tháng",
+                        onClick = onNavigateBusinessMonthly
+                    )
+
+                    HomeCard(
+                        icon = Icons.Outlined.DateRange,
+                        title = "Theo Quý",
+                        description = "Tính thuế kinh doanh - nộp theo quý",
+                        onClick = onNavigateBusinessQuarter
+                    )
+
+                    HomeCard(
+                        icon = Icons.Outlined.Analytics,
+                        title = "Tổng Hợp Năm",
+                        description = "Báo cáo và tổng hợp thuế cả năm",
+                        onClick = onNavigateBusinessYear
+                    )
+                }
+
+                Spacer(Modifier.height(60.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun HeaderSection() {
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(
+                RoundedCornerShape(
+                    bottomStart = 24.dp,
+                    bottomEnd = 28.dp
+                )
+            )
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                    )
+                )
+            )
+            .padding(horizontal = 20.dp, vertical = 32.dp)
+    ) {
+
+        Column {
+
+            Text(
+                text = "Tính Thuế Việt Nam",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+                text = "Công cụ tính thuế nhanh & chính xác",
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.85f)
+            )
+        }
+    }
+}
+
+@Composable
+fun HomeSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+
+    Column {
+
         Text(
-            text = "Tax App",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold
+            text = title.uppercase(),
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            color = MaterialTheme.colorScheme.primary
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
 
-        AppDropdown(
-            label = "Năm áp dụng",
-            value = selectedYear,
-            options = listOf("2025", "2026"),
-            onSelected = { selectedYear = it }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
         )
+    }
+}
 
-        Spacer(modifier = Modifier.height(32.dp))
+@Composable
+fun HomeCard(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
 
-        AppCard(
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(22.dp),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 8.dp
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onNavigateSalary() }
+                .padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "TNCN Theo Tháng",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+
+            // glow icon background
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                Color.Transparent
+                            )
+                        ),
+                        shape = RoundedCornerShape(14.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Spacer(Modifier.width(16.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+
+                Text(
+                    text = title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Text(
+                    text = description,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Icon(
+                imageVector = Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text("Tính thuế lương theo từng tháng")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AppCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onNavigateBusiness() }
-        ) {
-            Text(
-                text = "Hộ Kinh Doanh",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text("Tính TNCN + GTGT")
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AppCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onNavigateSettlement() }
-        ) {
-            Text(
-                text = "Quyết Toán Năm",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text("So sánh đã nộp và phải nộp")
         }
     }
 }

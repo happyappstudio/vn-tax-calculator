@@ -2,8 +2,10 @@ package com.happyappstudio.vntax.ui.components
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 object AppSpacing {
@@ -15,16 +17,7 @@ object AppSpacing {
 }
 
 @Composable
-fun SpacerXS() = Spacer(Modifier.height(AppSpacing.XS))
+fun SpacerH(size: Dp) = Spacer(Modifier.height(size))
 
 @Composable
-fun SpacerS() = Spacer(Modifier.height(AppSpacing.S))
-
-@Composable
-fun SpacerM() = Spacer(Modifier.height(AppSpacing.M))
-
-@Composable
-fun SpacerL() = Spacer(Modifier.height(AppSpacing.L))
-
-@Composable
-fun SpacerXL() = Spacer(Modifier.height(AppSpacing.XL))
+fun SpacerW(size: Dp) = Spacer(Modifier.width(size))
