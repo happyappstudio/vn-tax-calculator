@@ -1,7 +1,9 @@
 package com.happyappstudio.vntax.ui.business
 
+import android.app.Activity
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,6 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.happyappstudio.vntax.core.business.*
+import com.happyappstudio.vntax.core.monetization.AdsManager
+import com.happyappstudio.vntax.core.monetization.NativeAdMedium
+import com.happyappstudio.vntax.core.monetization.NativeAdSmall
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.data.local.entity.BusinessMonthlyEntity
@@ -36,6 +41,7 @@ fun BusinessMonthlyScreen(
     val currentYear = LocalDate.now().year
     var selectedYear by remember { mutableIntStateOf(currentYear) }
     var selectedMonth by remember { mutableIntStateOf(LocalDate.now().monthValue) }
+    val activity = LocalActivity.current as Activity
 
     var initialized by remember { mutableStateOf(false) }
     // ===== ROOM FLOW =====
@@ -270,6 +276,8 @@ fun BusinessMonthlyScreen(
 
                     Log.d("BUSINESS_SAVE","revenueDigits=$revenueDigits revenue=$revenue")
 
+                    AdsManager.onCalculateClicked(activity)
+
                     val result =
                         BusinessTaxEstimator.fromMonth(
 
@@ -309,6 +317,9 @@ fun BusinessMonthlyScreen(
 
                 Text("TÍNH THUẾ")
             }
+            //====== NATIVE ADS ===
+            Spacer(Modifier.height(16.dp))
+            NativeAdSmall()
 
             // ===== RESULT =====
 

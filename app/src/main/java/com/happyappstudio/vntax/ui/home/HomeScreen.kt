@@ -22,15 +22,19 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happyappstudio.vntax.core.monetization.NativeAdMedium
+import com.happyappstudio.vntax.core.monetization.NativeAdSmall
 import com.happyappstudio.vntax.ui.components.*
 
 @Composable
 fun HomeScreen(
+    onNavigatePremium: () -> Unit = {},
     onNavigateSalary: () -> Unit = {},
     onNavigateBusinessMonthly: () -> Unit = {},
     onNavigateBusinessQuarter: () -> Unit = {},
     onNavigateBusinessYear: () -> Unit = {},
-    onNavigateSettlement: () -> Unit = {}
+    onNavigateSettlement: () -> Unit = {},
+    onNavigateDisclaimer: () -> Unit = {}
 ) {
 
     Box(
@@ -47,7 +51,10 @@ fun HomeScreen(
 
             // ================= HEADER =================
 
-            HeaderSection()
+            HeaderSection(
+                onUpgradeClick = onNavigatePremium,
+                onDisclaimerClick = onNavigateDisclaimer
+            )
 
             // ================= CONTENT =================
 
@@ -74,6 +81,11 @@ fun HomeScreen(
                     )
                 }
 
+                //====== NATIVE ADS ===
+                Spacer(Modifier.height(16.dp))
+                NativeAdSmall()
+
+                //======= CÁ NHÂN / HỘ KINH DOANH ========
                 Spacer(Modifier.height(32.dp))
 
                 HomeSection(title = "Cá Nhân Kinh Doanh / Hộ Kinh Doanh") {
@@ -99,7 +111,9 @@ fun HomeScreen(
                         onClick = onNavigateBusinessYear
                     )
                 }
-
+                //====== NATIVE ADS ===
+                Spacer(Modifier.height(16.dp))
+                NativeAdMedium()
                 Spacer(Modifier.height(60.dp))
             }
         }
@@ -107,7 +121,10 @@ fun HomeScreen(
 }
 
 @Composable
-fun HeaderSection() {
+fun HeaderSection(
+    onUpgradeClick: () -> Unit,
+    onDisclaimerClick: () -> Unit
+) {
 
     Box(
         modifier = Modifier
@@ -129,24 +146,52 @@ fun HeaderSection() {
             .padding(horizontal = 20.dp, vertical = 32.dp)
     ) {
 
-        Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+        ) {
 
-            Text(
-                text = "Tính Thuế Việt Nam",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
 
-            Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Tính Thuế Việt Nam",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
 
-            Text(
-                text = "Công cụ tính thuế nhanh & chính xác",
-                fontSize = 14.sp,
-                color = Color.White.copy(alpha = 0.85f)
-            )
+                Spacer(Modifier.height(6.dp))
+
+                Text(
+                    text = "Công cụ ước tính thuế nhanh & chính xác",
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+                DisclaimerLink(
+                    onClick = onDisclaimerClick
+                )
+            }
+
+            // ===== PREMIUM ICON =====
+
+            IconButton(
+                onClick = onUpgradeClick
+            ) {
+
+                Icon(
+                    Icons.Outlined.WorkspacePremium,
+                    contentDescription = "Upgrade Premium",
+                    tint = Color.White
+                )
+
+            }
+
         }
+
     }
+
 }
 
 @Composable

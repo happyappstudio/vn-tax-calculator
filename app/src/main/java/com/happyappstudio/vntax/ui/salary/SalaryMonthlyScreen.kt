@@ -1,5 +1,8 @@
 package com.happyappstudio.vntax.ui.salary
 
+import android.app.Activity
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,9 +22,12 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.happyappstudio.vntax.core.monetization.AdsManager
+import com.happyappstudio.vntax.core.monetization.NativeAdSmall
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SalaryMonthlyScreen(
     onBack: () -> Unit = {}
@@ -31,6 +37,7 @@ fun SalaryMonthlyScreen(
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
     val resultRequester = remember { BringIntoViewRequester() }
+    val activity = LocalActivity.current as Activity
 
     val viewModel: SalaryMonthlyViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -239,10 +246,14 @@ fun SalaryMonthlyScreen(
             AppButton(
                 text = "TÍNH THUẾ",
                 onClick = {
-
                     viewModel.calculate()
+                    AdsManager.onCalculateClicked(activity)
                 }
             )
+
+            //====== NATIVE ADS ===
+            Spacer(Modifier.height(16.dp))
+            NativeAdSmall()
 
             // ===== RESULT (chỉ hiển thị sau khi tính) =====
 

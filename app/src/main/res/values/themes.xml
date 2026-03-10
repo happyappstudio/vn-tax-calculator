@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.VNTax" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Theme splash -->
+    <style name="Theme.VNTax.Splash" parent="Theme.SplashScreen">
+
+        <item name="windowSplashScreenBackground">@color/white</item>
+
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_splash</item>
+
+        <item name="postSplashScreenTheme">@style/Theme.VNTax</item>
+
+    </style>
+
+    <!-- Theme app -->
+    <style name="Theme.VNTax" parent="android:Theme.Material.Light.NoActionBar"/>
+
 </resources>

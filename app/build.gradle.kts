@@ -15,7 +15,7 @@ android {
         applicationId = "com.happyappstudio.vntax"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 4
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -23,6 +23,14 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+        debug {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -72,4 +80,8 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore-ktx")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.datastore:datastore-preferences:1.2.0")
+    implementation("com.google.android.gms:play-services-ads:23.1.0")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("androidx.core:core-splashscreen:1.2.0")
 }

@@ -1,6 +1,8 @@
 package com.happyappstudio.vntax.ui.business
 
+import android.app.Activity
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +18,8 @@ import com.happyappstudio.vntax.core.business.BusinessTaxEstimator
 import com.happyappstudio.vntax.core.business.BusinessTaxMethod
 import com.happyappstudio.vntax.core.business.BusinessTaxResult
 import com.happyappstudio.vntax.core.business.BusinessType
+import com.happyappstudio.vntax.core.monetization.AdsManager
+import com.happyappstudio.vntax.core.monetization.NativeAdSmall
 import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.local.entity.BusinessQuarterEntity
@@ -37,6 +41,7 @@ fun BusinessQuarterScreen(
     val db = remember { AppDatabase.getInstance(context) }
     val scope = rememberCoroutineScope()
     val settingsRepo = remember { BusinessSettingsRepository(context) }
+    val activity = LocalActivity.current as Activity
 
     val currentYear = LocalDate.now().year
     var selectedYear by remember { mutableIntStateOf(currentYear) }
@@ -286,6 +291,8 @@ fun BusinessQuarterScreen(
                             method = taxMethod
                         )
 
+                    AdsManager.onCalculateClicked(activity)
+
                     taxResult = result
 
                     val entitySave = BusinessQuarterEntity(
@@ -320,6 +327,10 @@ fun BusinessQuarterScreen(
 
                 Text("TÍNH THUẾ")
             }
+
+            //====== NATIVE ADS ===
+            Spacer(Modifier.height(16.dp))
+            NativeAdSmall()
 
             // ===== RESULT =====
 

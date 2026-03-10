@@ -19,3 +19,43 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ================= ADS =================
+
+-keep class com.google.android.gms.ads.** { *; }
+-keep interface com.google.android.gms.ads.** { *; }
+
+-dontwarn com.google.android.gms.ads.**
+# ================= BILLING =================
+
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.android.billingclient.**
+# ================= KOTLIN =================
+
+-keep class kotlin.Metadata { *; }
+-dontwarn kotlin.**
+# ================= COMPOSE =================
+
+-keep class androidx.compose.** { *; }
+-dontwarn androidx.compose.**
+# ================= ROOM =================
+
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.**
+# ================= NAVIGATION =================
+
+-keep class androidx.navigation.** { *; }
+# ================= DATASTORE =================
+-keep class androidx.datastore.** { *; }
+-dontwarn androidx.datastore.**
+# ================= FIREBASE =================
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+
+# Firestore
+-keep class com.google.firebase.firestore.** { *; }
+-dontwarn com.google.firebase.firestore.**
+-keepattributes *Annotation*
+
+# Firestore models
+-keep class com.happyappstudio.vntax.data.** { *; }

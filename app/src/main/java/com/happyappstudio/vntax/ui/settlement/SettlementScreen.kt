@@ -1,5 +1,8 @@
 package com.happyappstudio.vntax.ui.settlement
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -10,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.salary.AnnualResult
 import com.happyappstudio.vntax.core.salary.AnnualTaxCalculator
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
@@ -337,6 +341,40 @@ fun SettlementScreen(
                 onMonthClick = { month ->
                     selectedMonthForEdit = month
                     showBottomSheet = true
+                }
+            )
+            //====== NATIVE ADS ===
+            Spacer(Modifier.height(16.dp))
+            NativeAdMedium()
+            Spacer(Modifier.height(16.dp))
+
+            //===== LINK THAM KHẢO ======
+            Text(
+                text = "Xem luật thuế 2026 - Thuế TNCN",
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable {
+
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/luat109-2025.pdf")
+                    )
+
+                    context.startActivity(intent)
+
+                }
+            )
+            Text(
+                text = "Xem luật thuế 2026 - Thuế GTGT",
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable {
+
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/8/93-vbhn-vpqh1.pdf")
+                    )
+
+                    context.startActivity(intent)
+
                 }
             )
         }

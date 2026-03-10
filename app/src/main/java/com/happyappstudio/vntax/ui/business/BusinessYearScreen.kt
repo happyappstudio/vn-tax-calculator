@@ -1,5 +1,8 @@
 package com.happyappstudio.vntax.ui.business
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +18,7 @@ import com.happyappstudio.vntax.core.business.BusinessTaxEstimator
 import com.happyappstudio.vntax.core.business.BusinessTaxMethod
 import com.happyappstudio.vntax.core.business.BusinessTaxMethodResolver
 import com.happyappstudio.vntax.core.business.BusinessType
+import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.local.entity.BusinessMonthlyEntity
@@ -148,7 +152,7 @@ fun BusinessYearScreen(
         }
     }
 
-    val allowedMethods = remember(totalRevenue, selectedBusinessType) {
+    val allowedMethods = remember(totalRevenue) {
         BusinessTaxMethodResolver.allowedMethods(totalRevenue)
     }
 
@@ -182,7 +186,7 @@ fun BusinessYearScreen(
         }
     }
 
-    LaunchedEffect(totalRevenue) {
+    LaunchedEffect(allowedMethods) {
 
         if (selectedTaxMethod !in allowedMethods) {
             selectedTaxMethod = allowedMethods.first()
@@ -419,6 +423,41 @@ fun BusinessYearScreen(
                     }
                 )
             }
+
+            //====== NATIVE ADS ===
+            Spacer(Modifier.height(16.dp))
+            NativeAdMedium()
+            Spacer(Modifier.height(16.dp))
+
+            //===== LINK THAM KHẢO ======
+            Text(
+                text = "Xem luật thuế 2026 - Thuế TNCN",
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable {
+
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/luat109-2025.pdf")
+                    )
+
+                    context.startActivity(intent)
+
+                }
+            )
+            Text(
+                text = "Xem luật thuế 2026 - Thuế với hoạt động kinh doanh trên nền tảng TMKĐ, nền tảng số của hộ, cá nhân",
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable {
+
+                    val intent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/117-ndcp.signed.pdf")
+                    )
+
+                    context.startActivity(intent)
+
+                }
+            )
         }
     }
 
