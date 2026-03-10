@@ -59,3 +59,6 @@
 
 # Firestore models
 -keep class com.happyappstudio.vntax.data.** { *; }
+
+#Unity Ads
+-keep class com.unity3d.** { *; }
