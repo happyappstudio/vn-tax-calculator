@@ -4,35 +4,18 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import com.google.android.gms.ads.AdLoader
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
@@ -41,24 +24,7 @@ import com.happyappstudio.vntax.R
 @Composable
 fun NativeAdMedium() {
 
-    val context = LocalContext.current
-    val isPremium by PremiumState.isPremium.collectAsState()
-
-    if (isPremium) return
-
-    var nativeAd by remember { mutableStateOf<NativeAd?>(null) }
-
-    LaunchedEffect(Unit) {
-        NativeAdLoader.load(context) {
-            nativeAd = it
-        }
-    }
-
-    DisposableEffect(nativeAd) {
-        onDispose { nativeAd?.destroy() }
-    }
-
-    nativeAd?.let { ad ->
+    rememberNativeAd()?.let { ad ->
 
         AndroidView(
             modifier = Modifier
@@ -125,7 +91,7 @@ fun populateNativeMedium(
     }
 
     val adLabel = TextView(context).apply {
-        text = "Ad"
+        text = "Quảng cáo"
         textSize = 10f
         setTypeface(null, Typeface.BOLD)
         setTextColor(Color.GRAY)
@@ -139,7 +105,7 @@ fun populateNativeMedium(
     }
 
     val cta = Button(context).apply {
-        text = ad.callToAction ?: "Install"
+        text = ad.callToAction ?: "Xem thêm"
     }
 
     textColumn.addView(adLabel)

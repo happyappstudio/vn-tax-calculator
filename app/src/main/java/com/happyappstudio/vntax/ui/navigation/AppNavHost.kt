@@ -1,15 +1,20 @@
 package com.happyappstudio.vntax.ui.navigation
 
-import android.app.Activity
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import com.happyappstudio.vntax.MainActivity
-import com.happyappstudio.vntax.core.monetization.BillingManager
+import com.happyappstudio.vntax.core.monetization.AdsManager
+import com.happyappstudio.vntax.core.monetization.BannerAd
 import com.happyappstudio.vntax.core.monetization.UpgradeScreen
+import com.happyappstudio.vntax.core.monetization.rememberBannerAdState
 import com.happyappstudio.vntax.ui.business.BusinessLedgerScreen
 import com.happyappstudio.vntax.ui.business.BusinessQuickScreen
 import com.happyappstudio.vntax.ui.components.DisclaimerScreen
@@ -28,11 +33,49 @@ object Routes {
     const val DISCLAIMER = "disclaimer"
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppNavHost() {
 
     val navController = rememberNavController()
     val activity = navController.context as MainActivity
+    val banner = rememberBannerAdState()
+
+    DisposableEffect(navController) {
+        var previous: String? = null
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            val route = destination.route
+            if (route == Routes.HOME && previous != null && previous != Routes.HOME) {
+                AdsManager.onReturnHome(activity)
+            }
+            previous = route
+            AdsManager.preload(activity)
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose { navController.removeOnDestinationChangedListener(listener) }
+    }
+
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    val showBanner = banner.isLoaded && !WindowInsets.isImeVisible &&
+            route != Routes.PREMIUM && route != Routes.DISCLAIMER
+
+    Column(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .weight(1f)
+                .then(
+                    if (showBanner) Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                    else Modifier
+                )
+        ) {
+            AppRoutes(navController, activity)
+        }
+        if (showBanner) BannerAd(banner)
+    }
+}
+
+@Composable
+private fun AppRoutes(navController: NavHostController, activity: MainActivity) {
 
     NavHost(
         navController = navController,
@@ -121,8 +164,6 @@ fun AppNavHost() {
             )
         }
         composable(Routes.PREMIUM) {
-
-            val activity = navController.context as MainActivity
 
             UpgradeScreen(
                 onBack = { navController.popBackStack() },

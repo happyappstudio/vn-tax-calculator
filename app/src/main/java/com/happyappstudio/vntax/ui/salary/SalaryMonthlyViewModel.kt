@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
+import com.happyappstudio.vntax.core.monetization.AdsManager
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
 import com.happyappstudio.vntax.core.salary.WageRegion
 import com.happyappstudio.vntax.core.salary.SalaryTaxResult
@@ -142,6 +143,7 @@ class SalaryMonthlyViewModel(
         )
 
         _uiState.value = state.copy(taxResult = result)
+        AdsManager.onTaskFinished()
 
         viewModelScope.launch(Dispatchers.IO) {
 

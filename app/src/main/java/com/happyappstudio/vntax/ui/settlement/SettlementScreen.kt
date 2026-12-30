@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.happyappstudio.vntax.core.monetization.AdsManager
 import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.salary.*
 import com.happyappstudio.vntax.core.utils.MoneyFormatter.dong
@@ -158,6 +159,8 @@ fun SettlementScreen(
                 SettlementSteps(result, year, fromCertificate = taxPaid != null)
             }
 
+            NativeAdMedium()
+
             SectionCard(
                 "2. Điều chỉnh cho đúng thực tế",
                 "Không bắt buộc. Kết quả tự cập nhật khi bạn nhập."
@@ -208,8 +211,6 @@ fun SettlementScreen(
                 "Hạn nộp hồ sơ: chậm nhất 30/4/${year + 1} nếu bạn tự quyết toán, " +
                         "31/3/${year + 1} nếu ủy quyền cho công ty. Trùng ngày nghỉ thì lùi sang ngày làm việc kế tiếp."
             )
-
-            NativeAdMedium()
 
             SectionCard("Căn cứ pháp luật") { LegalLinks(LegalSources.SALARY) }
         }
@@ -266,6 +267,7 @@ fun SettlementScreen(
                     profileRepo = profileRepo,
                     onSaved = {
                         editingMonth = null
+                        AdsManager.onTaskFinished()
                         scope.launch { reloadMonths() }
                     }
                 )

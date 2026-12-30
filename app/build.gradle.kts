@@ -15,8 +15,8 @@ android {
         applicationId = "com.happyappstudio.vntax"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.1"
+        versionCode = 7
+        versionName = "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -26,6 +26,8 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-8782602656272694~7025369779"
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-8782602656272694/2762361569\"")
             buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-8782602656272694/2234768014\"")
+            // Để trống thì bản phát hành không hiện banner.
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -38,6 +40,7 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
             buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-3940256099942544/2247696110\"")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/9214589741\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

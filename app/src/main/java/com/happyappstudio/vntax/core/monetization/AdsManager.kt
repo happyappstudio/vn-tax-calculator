@@ -1,123 +1,148 @@
 package com.happyappstudio.vntax.core.monetization
 
-import com.happyappstudio.vntax.BuildConfig
 import android.app.Activity
-import android.content.Context
+import android.os.SystemClock
 import android.util.Log
-import com.google.android.gms.ads.*
+import android.webkit.WebView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.happyappstudio.vntax.BuildConfig
 
+/** Khởi tạo SDK và quản lý quảng cáo toàn màn hình. Chỉ gọi từ luồng chính. */
 object AdsManager {
 
     private const val TAG = "AdsManager"
 
+    /** Khoảng cách tối thiểu giữa hai lần hiện quảng cáo toàn màn hình. */
+    private const val MIN_INTERVAL = 2 * 60_000L
+
+    /** Quảng cáo toàn màn hình hết hạn sau 1 giờ. */
+    private const val MAX_AGE = 55 * 60_000L
+
+    private val backoff = AdBackoff()
+    private val pacer = InterstitialPacer(MIN_INTERVAL)
+
     private var interstitialAd: InterstitialAd? = null
+    private var loadedAt = 0L
+    private var isLoading = false
+    private var isInitializing = false
 
-    private var calculateCount = 0
+    /** Chỉ gọi quảng cáo khi các mạng trung gian đã sẵn sàng. */
+    var isReady by mutableStateOf(false)
+        private set
 
-    private const val SHOW_AFTER = 7
+    fun init(activity: Activity) {
 
-    fun init(context: Context) {
+        if (isReady) {
+            preload(activity)
+            return
+        }
+        if (isInitializing) return
 
-        Log.d(TAG, "Initializing MobileAds")
-
-        MobileAds.initialize(context) {
-            Log.d(TAG, "MobileAds initialized")
+        // SDK quảng cáo làm văng app nếu máy không có WebView (bị tắt hoặc đang cập nhật).
+        if (WebView.getCurrentWebViewPackage() == null) {
+            Log.w(TAG, "No WebView, ads disabled")
+            return
         }
 
+        isInitializing = true
+
+        MobileAds.initialize(activity) {
+            activity.runOnUiThread {
+                Log.d(TAG, "MobileAds initialized")
+                isReady = true
+                preload(activity)
+            }
+        }
     }
 
-    fun loadInterstitial(context: Context) {
+    /** Tải trước quảng cáo còn thiếu; an toàn khi gọi nhiều lần. */
+    fun preload(activity: Activity) {
+        loadInterstitial(activity)
+        NativeAdPool.preload(activity)
+    }
 
-        Log.d(TAG, "Loading interstitial...")
+    /** Người dùng vừa tính xong hoặc lưu xong một kết quả. */
+    fun onTaskFinished() = pacer.onTaskFinished()
 
-        val adRequest = AdRequest.Builder().build()
+    /**
+     * Người dùng quay về trang chủ: điểm nghỉ tự nhiên để hiện quảng cáo toàn màn hình.
+     * Không hiện ngay khi bấm "Tính thuế" vì sẽ che mất kết quả.
+     */
+    fun onReturnHome(activity: Activity) {
+
+        val now = SystemClock.elapsedRealtime()
+
+        if (PremiumState.isPremium.value || !pacer.shouldShow(now)) return
+
+        val ad = interstitialAd?.takeIf { now - loadedAt <= MAX_AGE }
+
+        if (ad == null) {
+            interstitialAd = null
+            loadInterstitial(activity)
+            return
+        }
+
+        ad.show(activity)
+    }
+
+    private fun loadInterstitial(activity: Activity) {
+
+        if (!isReady || interstitialAd != null || isLoading ||
+            PremiumState.isPremium.value ||
+            !backoff.canRequest(SystemClock.elapsedRealtime())
+        ) return
+
+        isLoading = true
 
         InterstitialAd.load(
-            context,
+            activity,
             BuildConfig.ADMOB_INTERSTITIAL_ID,
-            adRequest,
+            AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
 
                 override fun onAdLoaded(ad: InterstitialAd) {
-
-                    Log.d(TAG, "Interstitial loaded SUCCESS")
-
+                    Log.d(TAG, "Interstitial loaded")
+                    isLoading = false
+                    backoff.onLoaded()
+                    loadedAt = SystemClock.elapsedRealtime()
                     interstitialAd = ad
-
-                    ad.fullScreenContentCallback =
-                        object : FullScreenContentCallback() {
-
-                            override fun onAdShowedFullScreenContent() {
-                                Log.d(TAG, "Ad SHOWED")
-                            }
-
-                            override fun onAdDismissedFullScreenContent() {
-                                Log.d(TAG, "Ad DISMISSED")
-                                interstitialAd = null
-                                loadInterstitial(context)
-                            }
-
-                            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                                Log.e(TAG, "Ad FAILED to show: ${adError.message}")
-                                interstitialAd = null
-                            }
-                        }
+                    ad.fullScreenContentCallback = callback(activity)
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
-
-                    Log.e(TAG, "Ad failed to load")
-                    Log.e(TAG, "Code: ${error.code}")
-                    Log.e(TAG, "Message: ${error.message}")
-                    Log.e(TAG, "Domain: ${error.domain}")
-
-                    interstitialAd = null
+                    Log.w(TAG, "Interstitial failed: ${error.code} ${error.message}")
+                    isLoading = false
+                    backoff.onFailed(SystemClock.elapsedRealtime())
                 }
             }
         )
-
     }
 
-    fun onCalculateClicked(activity: Activity) {
+    private fun callback(activity: Activity) = object : FullScreenContentCallback() {
 
-        calculateCount++
-
-        Log.d(TAG, "Calculate clicked count = $calculateCount")
-
-        if (calculateCount >= SHOW_AFTER) {
-
-            calculateCount = 0
-
-            Log.d(TAG, "Trying to show interstitial")
-
-            showInterstitial(activity)
-
+        override fun onAdShowedFullScreenContent() {
+            Log.d(TAG, "Interstitial showed")
+            pacer.onShown(SystemClock.elapsedRealtime())
         }
 
-    }
-
-    private fun showInterstitial(activity: Activity) {
-
-        if (PremiumState.isPremium.value) {
-            Log.d(TAG, "User is premium → no ads")
-            return
-        }
-
-        if (interstitialAd == null) {
-
-            Log.d(TAG, "Interstitial not ready")
-
+        override fun onAdDismissedFullScreenContent() {
+            interstitialAd = null
             loadInterstitial(activity)
-
-            return
         }
 
-        Log.d(TAG, "Showing interstitial")
-
-        interstitialAd?.show(activity)
-
+        override fun onAdFailedToShowFullScreenContent(error: AdError) {
+            Log.w(TAG, "Interstitial failed to show: ${error.message}")
+            interstitialAd = null
+            loadInterstitial(activity)
+        }
     }
-
 }

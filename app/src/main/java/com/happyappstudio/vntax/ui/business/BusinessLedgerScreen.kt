@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.happyappstudio.vntax.core.business.*
+import com.happyappstudio.vntax.core.monetization.AdsManager
 import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.local.AppDatabase
@@ -228,6 +229,7 @@ fun BusinessLedgerScreen(
 
                     if (!exempt) {
                         AnnualTaxSteps(annual)
+                        NativeAdMedium()
                         RentalFilingNotice(year)
                     }
 
@@ -241,6 +243,8 @@ fun BusinessLedgerScreen(
                                     "thuế thì phần đó không phải nộp lại."
                         )
                     }
+
+                    NativeAdMedium()
 
                     val firstFiled = filing.periods.firstOrNull { it.mustFile }
 
@@ -273,9 +277,8 @@ fun BusinessLedgerScreen(
                 }
             } else {
                 NoticeCard("Nhập doanh thu ít nhất một kỳ để xem số thuế và hạn nộp.")
+                NativeAdMedium()
             }
-
-            NativeAdMedium()
 
             SectionCard("Căn cứ pháp luật") { LegalLinks(LegalSources.BUSINESS) }
         }
@@ -294,6 +297,7 @@ fun BusinessLedgerScreen(
                     entry = entry,
                     showExpense = !isRental,
                     onSave = { revenue, expense ->
+                        AdsManager.onTaskFinished()
                         scope.launch {
                             if (monthly) {
                                 val entity = BusinessMonthlyEntity(

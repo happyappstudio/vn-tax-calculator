@@ -1,15 +1,17 @@
 package com.happyappstudio.vntax.ui.business
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import com.happyappstudio.vntax.core.business.*
 import com.happyappstudio.vntax.core.monetization.AdsManager
-import com.happyappstudio.vntax.core.monetization.NativeAdSmall
+import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.store.BusinessSettingsRepository
 import com.happyappstudio.vntax.ui.business.utils.methodChoices
@@ -34,7 +36,6 @@ fun BusinessQuickScreen(
 ) {
 
     val context = LocalContext.current
-    val activity = LocalActivity.current as Activity
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val settings = remember { BusinessSettingsRepository(context) }
@@ -173,7 +174,7 @@ fun BusinessQuickScreen(
                     } else {
                         focusManager.clearFocus()
                         showResult = true
-                        AdsManager.onCalculateClicked(activity)
+                        AdsManager.onTaskFinished()
                         calculateCount++
                     }
                 }
@@ -193,6 +194,7 @@ fun BusinessQuickScreen(
                             color = SuccessGreen
                         )
                         ExemptNotice(year)
+                        NativeAdMedium()
 
                     } else {
 
@@ -207,6 +209,8 @@ fun BusinessQuickScreen(
                         }
 
                         AnnualTaxSteps(result)
+
+                        NativeAdMedium()
 
                         if (annualExpense > 0 && allowed.size > 1) {
                             MethodComparison(
@@ -229,9 +233,11 @@ fun BusinessQuickScreen(
                         )
                     }
                 }
+            } else {
+                // Cách xa nút "Tính thuế" để không bị bấm nhầm.
+                Spacer(Modifier.height(16.dp))
+                NativeAdMedium()
             }
-
-            NativeAdSmall()
         }
     }
 }

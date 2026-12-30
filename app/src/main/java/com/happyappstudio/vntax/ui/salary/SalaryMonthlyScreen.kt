@@ -1,7 +1,5 @@
 package com.happyappstudio.vntax.ui.salary
 
-import android.app.Activity
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
@@ -12,8 +10,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.happyappstudio.vntax.core.monetization.AdsManager
-import com.happyappstudio.vntax.core.monetization.NativeAdSmall
+import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
 import com.happyappstudio.vntax.core.salary.SalaryTaxResult
 import com.happyappstudio.vntax.core.salary.SalaryTaxRules
@@ -30,7 +27,6 @@ fun SalaryMonthlyScreen(
 
     val focusManager = LocalFocusManager.current
     val scrollState = rememberScrollState()
-    val activity = LocalActivity.current as Activity
 
     val viewModel: SalaryMonthlyViewModel = viewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,13 +100,13 @@ fun SalaryMonthlyScreen(
                 onClick = {
                     focusManager.clearFocus()
                     viewModel.calculate()
-                    AdsManager.onCalculateClicked(activity)
                 }
             )
 
             state.taxResult?.let { result ->
                 ResultAnchor(scrollState, result) {
                     SalaryResult(state, result)
+                    NativeAdMedium()
                     NoticeCard(
                         "Đã lưu lương tháng ${state.selectedMonth}/${state.selectedYear} để dùng khi quyết toán năm."
                     )
@@ -118,7 +114,11 @@ fun SalaryMonthlyScreen(
                 }
             }
 
-            NativeAdSmall()
+            if (state.taxResult == null) {
+                // Cách xa nút "Tính thuế" để không bị bấm nhầm.
+                Spacer(Modifier.height(16.dp))
+                NativeAdMedium()
+            }
         }
     }
 }

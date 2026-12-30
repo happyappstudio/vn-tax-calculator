@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.monetization.NativeAdSmall
 import com.happyappstudio.vntax.ui.components.*
 
@@ -37,6 +36,8 @@ fun HomeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.primary)
+            .statusBarsPadding()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
@@ -66,6 +67,8 @@ fun HomeScreen(
                 onClick = onNavigateSettlement
             )
 
+            NativeAdSmall()
+
             Spacer(Modifier.height(8.dp))
 
             HomeSectionTitle("Tôi kinh doanh, cho thuê nhà")
@@ -83,8 +86,6 @@ fun HomeScreen(
                 description = "Ghi doanh thu từng tháng, xem số thuế và hạn nộp từng quý",
                 onClick = onNavigateBusinessLedger
             )
-
-            NativeAdSmall()
 
             SectionCard("Quy định cần nhớ năm 2026 và 2027") {
                 BreakdownRow(
@@ -111,8 +112,6 @@ fun HomeScreen(
                 "Kết quả chỉ để tham khảo. App không đại diện cho cơ quan nhà nước. " +
                         "Mức thuế rà soát ngày ${LegalSources.REVIEWED_ON}."
             )
-
-            NativeAdMedium()
         }
     }
 }
@@ -125,7 +124,6 @@ private fun HomeHeader(onUpgradeClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
             .background(MaterialTheme.colorScheme.primary)
-            .statusBarsPadding()
             .padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 24.dp),
         verticalAlignment = Alignment.Top
     ) {
