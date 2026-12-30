@@ -4,20 +4,20 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.happyappstudio.vntax.R
@@ -30,7 +30,6 @@ fun NativeAdSmall() {
         AndroidView(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(100.dp)
                 .padding(vertical = 8.dp),
 
             factory = { ctx ->
@@ -69,11 +68,12 @@ fun populateNativeSmall(
 
     root.removeAllViews()
 
-    val icon = ImageView(context).apply {
+    // AdMob yêu cầu MediaView cho ảnh/video chính, tối thiểu 120x120dp nếu có video.
+    val media = MediaView(context).apply {
 
-        setImageDrawable(ad.icon?.drawable)
+        setMediaContent(ad.mediaContent)
 
-        layoutParams = LinearLayout.LayoutParams(96,96)
+        layoutParams = LinearLayout.LayoutParams(dp(context,120), dp(context,120))
     }
 
     val textContainer = LinearLayout(context).apply {
@@ -86,7 +86,7 @@ fun populateNativeSmall(
             1f
         )
 
-        setPadding(24,0,24,0)
+        setPadding(24,0,0,0)
     }
 
     val adLabel = TextView(context).apply {
@@ -107,6 +107,10 @@ fun populateNativeSmall(
         textSize = 14f
 
         setTypeface(null, Typeface.BOLD)
+
+        maxLines = 2
+
+        ellipsize = TextUtils.TruncateAt.END
     }
 
     val body = TextView(context).apply {
@@ -115,7 +119,9 @@ fun populateNativeSmall(
 
         textSize = 12f
 
-        maxLines = 2
+        maxLines = 1
+
+        ellipsize = TextUtils.TruncateAt.END
     }
 
     val cta = Button(context).apply {
@@ -126,12 +132,12 @@ fun populateNativeSmall(
     textContainer.addView(adLabel)
     textContainer.addView(headline)
     textContainer.addView(body)
+    textContainer.addView(cta)
 
-    root.addView(icon)
+    root.addView(media)
     root.addView(textContainer)
-    root.addView(cta)
 
-    adView.iconView = icon
+    adView.mediaView = media
     adView.headlineView = headline
     adView.bodyView = body
     adView.callToActionView = cta

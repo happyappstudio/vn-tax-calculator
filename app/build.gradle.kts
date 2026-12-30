@@ -26,8 +26,7 @@ android {
             manifestPlaceholders["admobAppId"] = "ca-app-pub-8782602656272694~7025369779"
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-8782602656272694/2762361569\"")
             buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-8782602656272694/2234768014\"")
-            // Để trống thì bản phát hành không hiện banner.
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"\"")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-8782602656272694/8747654753\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
