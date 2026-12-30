@@ -8,7 +8,7 @@ import java.text.DecimalFormatSymbols
 import java.util.*
 
 class CurrencyVisualTransformation(
-    private val locale: Locale = Locale.getDefault()
+    private val locale: Locale = Locale.forLanguageTag("vi-VN")
 ) : VisualTransformation {
 
     private val numberFormat =

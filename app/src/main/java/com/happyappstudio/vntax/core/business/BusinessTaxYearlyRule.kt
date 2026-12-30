@@ -53,7 +53,7 @@ object BusinessTaxYearlyRule {
         val beforeReduction = personalTaxBase.applyRate(personalRateBps)
         val reductionPercent =
             BusinessTaxRules.personalTaxReductionPercent(year, annualRevenue)
-        val reduction = beforeReduction * reductionPercent / 100
+        val reduction = beforeReduction.percent(reductionPercent)
         val personal = beforeReduction - reduction
 
         return BusinessTaxResult(
@@ -71,6 +71,9 @@ object BusinessTaxYearlyRule {
             personalTaxReductionPercent = reductionPercent
         )
     }
-
-    private fun Long.applyRate(bps: Int): Long = this * bps / 10_000
 }
+
+/** Làm tròn đến đồng. */
+internal fun Long.applyRate(bps: Int): Long = (this * bps + 5_000) / 10_000
+
+internal fun Long.percent(percent: Int): Long = (this * percent + 50) / 100

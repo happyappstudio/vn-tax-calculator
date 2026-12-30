@@ -43,11 +43,11 @@ fun AppNumberPicker(
 
         IconButton(
             onClick = onDecrease,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 imageVector = Icons.Outlined.Remove,
-                contentDescription = "Decrease"
+                contentDescription = "Giảm"
             )
         }
 
@@ -63,11 +63,11 @@ fun AppNumberPicker(
 
         IconButton(
             onClick = onIncrease,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(48.dp)
         ) {
             Icon(
                 imageVector = Icons.Outlined.Add,
-                contentDescription = "Increase"
+                contentDescription = "Tăng"
             )
         }
     }

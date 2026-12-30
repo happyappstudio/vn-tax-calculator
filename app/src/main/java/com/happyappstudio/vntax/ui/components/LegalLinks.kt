@@ -1,11 +1,15 @@
 package com.happyappstudio.vntax.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 data class LegalSource(val title: String, val url: String)
 
@@ -48,7 +52,11 @@ fun LegalLinks(sources: List<LegalSource>) {
         Text(
             text = source.title,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable { uriHandler.openUri(source.url) }
+            fontSize = 15.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { uriHandler.openUri(source.url) }
+                .padding(vertical = 6.dp)
         )
     }
 }

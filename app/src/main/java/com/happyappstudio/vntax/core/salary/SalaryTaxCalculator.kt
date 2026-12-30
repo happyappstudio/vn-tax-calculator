@@ -1,7 +1,5 @@
 package com.happyappstudio.vntax.core.salary
 
-import com.happyappstudio.vntax.core.utils.MoneyFormatter
-
 data class TaxBracketResult(
     val lowerBound: Long,
     val upperBound: Long?,
@@ -93,6 +91,9 @@ object SalaryTaxCalculator {
     fun calculateAnnualTax(year: Int, taxableIncome: Long): Long =
         progressiveTax(taxableIncome, SalaryTaxRules.annualBrackets(year))
 
+    fun monthlyBreakdown(year: Int, taxableIncome: Long): List<TaxBracketResult> =
+        breakdown(taxableIncome, SalaryTaxRules.monthlyBrackets(year))
+
     fun annualBreakdown(year: Int, taxableIncome: Long): List<TaxBracketResult> =
         breakdown(taxableIncome, SalaryTaxRules.annualBrackets(year))
 
@@ -125,13 +126,5 @@ object SalaryTaxCalculator {
         }
 
         return result
-    }
-
-    fun TaxBracketResult.rangeText(): String {
-        return if (upperBound != null) {
-            "${MoneyFormatter.format(lowerBound)} - ${MoneyFormatter.format(upperBound)}"
-        } else {
-            "Trên ${MoneyFormatter.format(lowerBound)}"
-        }
     }
 }

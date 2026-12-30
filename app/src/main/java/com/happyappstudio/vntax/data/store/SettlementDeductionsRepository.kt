@@ -13,6 +13,7 @@ class SettlementDeductionsRepository(
 
     private fun medicalKey(year: Int) = longPreferencesKey("medical_$year")
     private fun educationKey(year: Int) = longPreferencesKey("education_$year")
+    private fun taxPaidKey(year: Int) = longPreferencesKey("tax_paid_$year")
     private fun charityKey(year: Int) = longPreferencesKey("charity_$year")
 
     suspend fun load(year: Int): SettlementDeductions {
@@ -24,6 +25,18 @@ class SettlementDeductionsRepository(
             education = prefs[educationKey(year)] ?: 0,
             charity = prefs[charityKey(year)] ?: 0
         )
+    }
+
+    /** Số thuế đã khấu trừ theo chứng từ, null nếu dùng số app tự tính. */
+    suspend fun loadTaxPaid(year: Int): Long? =
+        context.salaryProfileDataStore.data.first()[taxPaidKey(year)]
+
+    suspend fun saveTaxPaid(year: Int, taxPaid: Long?) {
+
+        context.salaryProfileDataStore.edit {
+            if (taxPaid != null) it[taxPaidKey(year)] = taxPaid
+            else it.remove(taxPaidKey(year))
+        }
     }
 
     suspend fun save(year: Int, deductions: SettlementDeductions) {

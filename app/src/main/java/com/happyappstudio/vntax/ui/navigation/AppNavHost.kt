@@ -10,9 +10,8 @@ import androidx.navigation.compose.*
 import com.happyappstudio.vntax.MainActivity
 import com.happyappstudio.vntax.core.monetization.BillingManager
 import com.happyappstudio.vntax.core.monetization.UpgradeScreen
-import com.happyappstudio.vntax.ui.business.BusinessMonthlyScreen
-import com.happyappstudio.vntax.ui.business.BusinessQuarterScreen
-import com.happyappstudio.vntax.ui.business.BusinessYearScreen
+import com.happyappstudio.vntax.ui.business.BusinessLedgerScreen
+import com.happyappstudio.vntax.ui.business.BusinessQuickScreen
 import com.happyappstudio.vntax.ui.components.DisclaimerScreen
 import com.happyappstudio.vntax.ui.home.HomeScreen
 import com.happyappstudio.vntax.ui.salary.SalaryMonthlyScreen
@@ -22,9 +21,8 @@ object Routes {
 
     const val HOME = "home"
     const val SALARY = "salary"
-    const val BUSINESS_MONTH = "business_month"
-    const val BUSINESS_QUARTER = "business_quarter"
-    const val BUSINESS_YEAR = "business_year"
+    const val BUSINESS_QUICK = "business_quick"
+    const val BUSINESS_LEDGER = "business_ledger"
     const val SETTLEMENT = "settlement"
     const val PREMIUM = "premium"
     const val DISCLAIMER = "disclaimer"
@@ -79,16 +77,12 @@ fun AppNavHost() {
                     navController.navigate(Routes.SALARY)
                 },
 
-                onNavigateBusinessMonthly = {
-                    navController.navigate(Routes.BUSINESS_MONTH)
+                onNavigateBusinessQuick = {
+                    navController.navigate(Routes.BUSINESS_QUICK)
                 },
 
-                onNavigateBusinessQuarter = {
-                    navController.navigate(Routes.BUSINESS_QUARTER)
-                },
-
-                onNavigateBusinessYear = {
-                    navController.navigate(Routes.BUSINESS_YEAR)
+                onNavigateBusinessLedger = {
+                    navController.navigate(Routes.BUSINESS_LEDGER)
                 },
 
                 onNavigateSettlement = {
@@ -103,24 +97,20 @@ fun AppNavHost() {
 
         composable(Routes.SALARY) {
             SalaryMonthlyScreen(
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onOpenSettlement = { navController.navigate(Routes.SETTLEMENT) }
             )
         }
 
-        composable(Routes.BUSINESS_MONTH) {
-            BusinessMonthlyScreen(
-                onBack = { navController.popBackStack() }
+        composable(Routes.BUSINESS_QUICK) {
+            BusinessQuickScreen(
+                onBack = { navController.popBackStack() },
+                onOpenLedger = { navController.navigate(Routes.BUSINESS_LEDGER) }
             )
         }
 
-        composable(Routes.BUSINESS_QUARTER) {
-            BusinessQuarterScreen(
-                onBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(Routes.BUSINESS_YEAR) {
-            BusinessYearScreen(
+        composable(Routes.BUSINESS_LEDGER) {
+            BusinessLedgerScreen(
                 onBack = { navController.popBackStack() }
             )
         }

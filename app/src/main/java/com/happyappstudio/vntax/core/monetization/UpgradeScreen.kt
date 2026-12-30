@@ -1,90 +1,41 @@
 package com.happyappstudio.vntax.core.monetization
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.happyappstudio.vntax.ui.components.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpgradeScreen(
     onBuyClick: () -> Unit,
     onBack: () -> Unit
 ) {
 
-    Scaffold(
+    val isPremium by PremiumState.isPremium.collectAsState()
 
-        topBar = {
+    AppScreenScaffold(title = "Bỏ quảng cáo", onBack = onBack) { padding ->
 
-            TopAppBar(
-                title = { Text("Premium") },
-                navigationIcon = {
+        ScreenColumn(padding) {
 
-                    IconButton(onClick = onBack) {
+            if (isPremium) {
 
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = null
-                        )
+                NoticeCard("Bạn đã mua gói bỏ quảng cáo. Cảm ơn bạn đã ủng hộ ứng dụng.")
 
-                    }
+            } else {
 
+                SectionCard("Dùng app không có quảng cáo", "Mua một lần, dùng mãi mãi") {
+                    BreakdownRow("Bỏ toàn bộ quảng cáo", "✓")
+                    BreakdownRow("Không phải gia hạn hằng tháng", "✓")
+                    BreakdownRow("Đổi máy vẫn giữ, nếu dùng cùng tài khoản Google Play", "✓")
                 }
-            )
 
-        }
+                AppButton(text = "Mua gói bỏ quảng cáo", onClick = onBuyClick)
 
-    ) { padding ->
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-
-            Text(
-                text = "Nâng cấp Premium",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Text("✔ Xóa toàn bộ quảng cáo")
-            Text("✔ Trải nghiệm sạch và nhanh hơn")
-            Text("✔ Hỗ trợ phát triển ứng dụng")
-
-            Spacer(Modifier.height(20.dp))
-
-            Button(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onBuyClick
-            ) {
-
-                Text("Remove Ads - Lifetime")
-
+                Hint(
+                    "Google Play hiện giá trước khi bạn xác nhận thanh toán. " +
+                            "Mọi tính năng tính thuế đều miễn phí, dù bạn có mua hay không."
+                )
             }
-
         }
-
     }
-
 }

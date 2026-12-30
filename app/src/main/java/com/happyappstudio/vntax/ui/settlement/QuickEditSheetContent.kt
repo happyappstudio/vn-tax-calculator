@@ -1,21 +1,19 @@
 package com.happyappstudio.vntax.ui.settlement
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
+import androidx.compose.ui.unit.sp
 import com.happyappstudio.vntax.core.salary.WageRegion
 import com.happyappstudio.vntax.data.local.AppDatabase
-import com.happyappstudio.vntax.data.local.entity.SalaryMonthlyEntity
 import com.happyappstudio.vntax.data.store.SalaryProfileRepository
 import com.happyappstudio.vntax.ui.components.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.happyappstudio.vntax.ui.salary.SalaryInputFields
 import kotlinx.coroutines.launch
 
 @Composable
@@ -23,234 +21,139 @@ fun QuickEditSheetContent(
     year: Int,
     month: Int,
     db: AppDatabase,
+    profileRepo: SalaryProfileRepository,
     onSaved: () -> Unit
 ) {
 
-    val coroutineScope = rememberCoroutineScope()
-    val profileRepo = SalaryProfileRepository(LocalContext.current)
+    val scope = rememberCoroutineScope()
 
-    var grossIncome by remember { mutableStateOf("") }
-    var nonTaxableAllowance by remember { mutableStateOf("") }
-
+    var gross by remember { mutableStateOf("") }
+    var allowance by remember { mutableStateOf("") }
     var insuranceMode by remember { mutableStateOf("GROSS") }
-    var customInsuranceBase by remember { mutableStateOf("") }
-    var dependents by remember { mutableStateOf(0) }
-
+    var insuranceBase by remember { mutableStateOf("") }
+    var dependents by remember { mutableIntStateOf(0) }
     var region by remember { mutableStateOf(WageRegion.I) }
 
-    var isExistingMonth by remember { mutableStateOf(false) }
+    var exists by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
-
     var grossError by remember { mutableStateOf<String?>(null) }
+    var insuranceError by remember { mutableStateOf<String?>(null) }
 
-    // ================= LOAD DATA =================
-    LaunchedEffect(Unit) {
+    LaunchedEffect(year, month) {
 
-        val entity = withContext(Dispatchers.IO) {
-            db.salaryDao().getByYearMonth(year, month)
-        }
+        val entity = db.salaryDao().getByYearMonth(year, month)
+        val profile = if (entity == null) profileRepo.load() else null
 
         if (entity != null) {
-
-            isExistingMonth = true
-
-            grossIncome = entity.grossIncome.toString()
-            nonTaxableAllowance = entity.nonTaxableAllowance.toString()
+            exists = true
+            gross = entity.grossIncome.toString()
+            allowance = entity.nonTaxableAllowance.toString()
             insuranceMode = entity.insuranceMode
-            customInsuranceBase = entity.insuranceBase?.toString() ?: ""
+            insuranceBase = entity.insuranceBase?.toString() ?: ""
             dependents = entity.dependents
-
-        } else {
-
-            isExistingMonth = false
-
-            val profile = profileRepo.load()
-
-            if (profile != null) {
-                grossIncome = profile.lastGrossIncome.toString()
-                nonTaxableAllowance = profile.lastNonTaxableAllowance.toString()
-                insuranceMode = profile.insuranceMode
-                customInsuranceBase = profile.insuranceBase?.toString() ?: ""
-                dependents = profile.dependents
-            }
+        } else if (profile != null) {
+            gross = profile.lastGrossIncome.toString()
+            allowance = profile.lastNonTaxableAllowance.toString()
+            insuranceMode = profile.insuranceMode
+            insuranceBase = profile.insuranceBase?.toString() ?: ""
+            dependents = profile.dependents
         }
 
         region = profileRepo.loadRegion()
-
         isLoading = false
     }
 
-    // ================= LOADING =================
     if (isLoading) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator()
-        }
+        LoadingBox()
         return
     }
 
-    // ================= UI =================
+    fun save() {
+
+        val grossValue = gross.toLongOrNull()
+        val base = if (insuranceMode == "CUSTOM") insuranceBase.toLongOrNull() else null
+
+        if (grossValue == null) {
+            grossError = "Vui lòng nhập lương tháng, nhập 0 nếu không có"
+            return
+        }
+        if (insuranceMode == "CUSTOM" && base == null) {
+            insuranceError = "Vui lòng nhập mức lương đóng bảo hiểm"
+            return
+        }
+
+        val entity = salaryEntity(
+            year = year,
+            month = month,
+            gross = grossValue,
+            allowance = allowance.toLongOrNull() ?: 0,
+            insuranceMode = insuranceMode,
+            insuranceBase = base,
+            dependents = dependents,
+            region = region
+        )
+
+        scope.launch {
+            db.salaryDao().insert(entity)
+            profileRepo.saveRegion(region)
+            profileRepo.save(
+                gross = entity.grossIncome,
+                allowances = entity.nonTaxableAllowance,
+                mode = entity.insuranceMode,
+                base = entity.insuranceBase,
+                dependents = entity.dependents
+            )
+            onSaved()
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Text(
-            text = "Tháng $month/$year",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+        Text("Lương tháng $month/$year", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
 
-        // ===== GROSS =====
-        AppTextField(
-            value = grossIncome,
-            onValueChange = {
-                grossIncome = it
+        SalaryInputFields(
+            year = year,
+            gross = gross,
+            onGrossChange = {
+                gross = it
                 grossError = null
             },
-            label = "Lương tháng",
-            isCurrency = true,
-            error = grossError
+            grossError = grossError,
+            allowance = allowance,
+            onAllowanceChange = { allowance = it },
+            insuranceMode = insuranceMode,
+            onInsuranceModeChange = {
+                insuranceMode = it
+                insuranceError = null
+            },
+            insuranceBase = insuranceBase,
+            onInsuranceBaseChange = {
+                insuranceBase = it
+                insuranceError = null
+            },
+            insuranceError = insuranceError,
+            dependents = dependents,
+            onDependentsChange = { dependents = it },
+            region = region,
+            onRegionChange = { region = it }
         )
 
-        // ===== PHỤ CẤP =====
-        AppTextField(
-            value = nonTaxableAllowance,
-            onValueChange = { nonTaxableAllowance = it },
-            label = "Phụ cấp không tính thuế",
-            isCurrency = true
-        )
+        AppButton(text = "Lưu", onClick = ::save)
 
-        // ===== INSURANCE =====
-        Text("Mức đóng bảo hiểm", fontWeight = FontWeight.Medium)
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-
-            RadioButton(
-                selected = insuranceMode == "GROSS",
-                onClick = { insuranceMode = "GROSS" }
-            )
-            Text("Theo lương tháng")
-
-            Spacer(Modifier.width(20.dp))
-
-            RadioButton(
-                selected = insuranceMode == "CUSTOM",
-                onClick = { insuranceMode = "CUSTOM" }
-            )
-            Text("Mức khác")
-        }
-
-        if (insuranceMode == "CUSTOM") {
-            AppTextField(
-                value = customInsuranceBase,
-                onValueChange = { customInsuranceBase = it },
-                label = "Mức lương đóng BH",
-                isCurrency = true
-            )
-        }
-
-        // ===== DEPENDENTS =====
-        Text("Số người phụ thuộc", fontWeight = FontWeight.Medium)
-
-        AppNumberPicker(
-            value = dependents,
-            onDecrease = { if (dependents > 0) dependents-- },
-            onIncrease = { dependents++ }
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        // ================= BUTTON ROW =================
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-
-            // DELETE BUTTON
-            if (isExistingMonth) {
-                OutlinedButton(
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        coroutineScope.launch {
-                            withContext(Dispatchers.IO) {
-                                db.salaryDao().delete(year, month)
-                            }
-                            onSaved()
-                        }
-                    }
-                ) {
-                    Text("XÓA")
-                }
-            }
-
-            // SAVE BUTTON
-            AppButton(
-                modifier = Modifier.weight(1f),
-                text = "LƯU",
+        if (exists) {
+            AppOutlinedButton(
+                text = "Xóa số liệu tháng này",
                 onClick = {
-
-                    val gross = grossIncome.toLongOrNull()
-
-                    if (gross == null || gross < 0) {
-                        grossError = "Vui lòng nhập thu nhập hợp lệ"
-                        return@AppButton
-                    }
-
-                    val allowance =
-                        nonTaxableAllowance.toLongOrNull() ?: 0L
-
-                    val customBase =
-                        if (insuranceMode == "CUSTOM")
-                            customInsuranceBase.toLongOrNull()
-                        else null
-
-                    val result =
-                        SalaryTaxCalculator.calculate(
-                            year = year,
-                            month = month,
-                            grossIncome = gross,
-                            nonTaxableAllowance = allowance,
-                            insuranceMode = insuranceMode,
-                            customInsuranceBase = customBase,
-                            dependents = dependents,
-                            region = region
-                        )
-
-                    coroutineScope.launch {
-
-                        withContext(Dispatchers.IO) {
-
-                            db.salaryDao().insert(
-                                SalaryMonthlyEntity(
-                                    year = year,
-                                    month = month,
-                                    grossIncome = gross,
-                                    nonTaxableAllowance = allowance,
-                                    insuranceMode = insuranceMode,
-                                    insuranceBase = customBase,
-                                    dependents = dependents,
-                                    insuranceAmount = result.insurance,
-                                    taxableIncome = result.taxableIncome,
-                                    taxAmount = result.tax,
-                                    updatedAt = System.currentTimeMillis()
-                                )
-                            )
-
-                            profileRepo.save(
-                                gross = gross,
-                                allowances = allowance,
-                                mode = insuranceMode,
-                                base = customBase,
-                                dependents = dependents
-                            )
-                        }
-
+                    scope.launch {
+                        db.salaryDao().delete(year, month)
                         onSaved()
                     }
                 }

@@ -23,6 +23,14 @@ object BusinessTaxRules {
     /** Nghị quyết 204/2025/QH15 hết hiệu lực sau ngày 31/12/2026. */
     private const val LAST_VAT_REDUCTION_YEAR = 2026
 
+    /** Cho xem năm trước để quyết toán, năm nay và năm sau để dự tính. */
+    fun selectableYears(currentYear: Int): IntRange =
+        maxOf(currentYear - 1, FIRST_SUPPORTED_YEAR)..currentYear + 1
+
+    /** Doanh thu trên 50 tỷ đồng/năm khai theo tháng, còn lại khai theo quý. */
+    fun filesMonthly(annualRevenue: Long): Boolean =
+        annualRevenue > PROFIT_17_PERCENT_LIMIT
+
     /**
      * Mức doanh thu tối đa được chọn nộp thuế TNCN theo doanh thu.
      * Luật 33/2026/QH16 nâng từ 3 tỷ lên 10 tỷ đồng, áp dụng từ kỳ tính thuế 2027.

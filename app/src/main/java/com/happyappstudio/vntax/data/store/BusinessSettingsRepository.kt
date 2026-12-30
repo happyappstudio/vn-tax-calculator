@@ -1,6 +1,7 @@
 package com.happyappstudio.vntax.data.store
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 
@@ -34,6 +35,20 @@ class BusinessSettingsRepository(
             it[BusinessSettingsKeys.VAT_REDUCED] = reduced
         }
     }
+
+    /** Hộ có doanh thu năm trước trên 1 tỷ đồng nên khai thuế từ đầu năm; null nếu chưa chọn. */
+    suspend fun loadFilesFromStart(year: Int): Boolean? =
+        context.businessDataStore.data.first()[filesFromStartKey(year)]
+
+    suspend fun saveFilesFromStart(year: Int, filesFromStart: Boolean) {
+
+        context.businessDataStore.edit {
+            it[filesFromStartKey(year)] = filesFromStart
+        }
+    }
+
+    private fun filesFromStartKey(year: Int) =
+        booleanPreferencesKey("files_from_start_$year")
 
     suspend fun saveMode(mode: String) {
 

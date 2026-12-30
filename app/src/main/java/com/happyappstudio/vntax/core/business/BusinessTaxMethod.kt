@@ -1,11 +1,7 @@
 package com.happyappstudio.vntax.core.business
 
-enum class BusinessTaxMethod(
-    val label: String,
-    val shortLabel: String
-) {
-
-    REVENUE("Theo Doanh Thu", "Doanh thu"),
-    PROFIT("Theo Lợi Nhuận", "Lợi nhuận")
-
+/** Tên hằng được lưu trong cơ sở dữ liệu, không đổi tên. */
+enum class BusinessTaxMethod {
+    REVENUE,
+    PROFIT
 }

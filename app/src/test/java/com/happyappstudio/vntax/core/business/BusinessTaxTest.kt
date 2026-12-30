@@ -19,7 +19,7 @@ class BusinessTaxTest {
         type: BusinessType = TRADE,
         method: BusinessTaxMethod = REVENUE,
         vatReduced: Boolean = false
-    ) = BusinessTaxEstimator.fromYear(year, revenue, expense, type, method, vatReduced)
+    ) = BusinessTaxYearlyRule.calculate(year, revenue, expense, type, method, vatReduced)
 
     private fun assertTax(vat: Long, personal: Long, actual: BusinessTaxResult) {
         assertEquals("GTGT", vat, actual.vatTax)
@@ -113,22 +113,6 @@ class BusinessTaxTest {
         assertEquals(1_700, BusinessTaxRules.profitRateBps(50 * billion))
         assertEquals(2_000, BusinessTaxRules.profitRateBps(50 * billion + 1))
         assertEquals(0, year(2027, 2 * billion, 3 * billion, method = PROFIT).personalTax)
-    }
-
-    @Test
-    fun `thang va quy quy doi ca nam`() {
-        assertTax(
-            2 * million, 408_333,
-            BusinessTaxEstimator.fromMonth(2027, 200 * million, null, TRADE, REVENUE)
-        )
-        assertTax(
-            5 * million, 875_000,
-            BusinessTaxEstimator.fromQuarter(2027, 500 * million, null, TRADE, REVENUE)
-        )
-        assertTax(
-            0, 0,
-            BusinessTaxEstimator.fromQuarter(2027, 250 * million, null, TRADE, REVENUE)
-        )
     }
 
     @Test

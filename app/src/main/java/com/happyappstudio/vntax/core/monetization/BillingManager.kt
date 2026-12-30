@@ -2,6 +2,7 @@ package com.happyappstudio.vntax.core.monetization
 
 import android.app.Activity
 import android.content.Context
+import android.widget.Toast
 import com.android.billingclient.api.*
 
 class BillingManager(
@@ -91,7 +92,10 @@ class BillingManager(
 
     fun launchPurchaseFlow(activity: Activity) {
 
-        if (!isReady) return
+        if (!isReady) {
+            showUnavailable(activity)
+            return
+        }
 
         val productList = listOf(
             QueryProductDetailsParams.Product.newBuilder()
@@ -110,11 +114,17 @@ class BillingManager(
 
             if (billingResult.responseCode !=
                 BillingClient.BillingResponseCode.OK
-            ) return@queryProductDetailsAsync
+            ) {
+                showUnavailable(activity)
+                return@queryProductDetailsAsync
+            }
 
             val productDetailsList = result.productDetailsList
 
-            if (productDetailsList.isNullOrEmpty()) return@queryProductDetailsAsync
+            if (productDetailsList.isNullOrEmpty()) {
+                showUnavailable(activity)
+                return@queryProductDetailsAsync
+            }
 
             val productDetails = productDetailsList.first()
 
@@ -133,6 +143,16 @@ class BillingManager(
 
         }
 
+    }
+
+    private fun showUnavailable(activity: Activity) {
+        activity.runOnUiThread {
+            Toast.makeText(
+                activity,
+                "Chưa kết nối được Google Play. Vui lòng thử lại sau.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     // ================= PURCHASE CALLBACK =================

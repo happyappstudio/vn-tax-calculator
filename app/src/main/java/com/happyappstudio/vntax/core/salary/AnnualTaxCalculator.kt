@@ -18,10 +18,13 @@ data class AnnualResult(
     /** Y tế, giáo dục (đã áp mức trần) và từ thiện. */
     val otherDeductionTotal: Long = 0,
     val taxableIncome: Long = 0,
-    /** Thuế tạm khấu trừ hằng tháng, tính lại theo quy định hiện hành. */
+    /** Thuế đã khấu trừ trong năm. */
     val totalTaxPaid: Long = 0,
     val annualTax: Long = 0
-)
+) {
+    /** Dương: phải nộp thêm. Âm: nộp thừa, được hoàn hoặc bù trừ. */
+    val taxDue: Long get() = annualTax - totalTaxPaid
+}
 
 object AnnualTaxCalculator {
 
@@ -32,7 +35,9 @@ object AnnualTaxCalculator {
         year: Int,
         monthlyData: List<SalaryMonthlyEntity>,
         region: WageRegion = WageRegion.I,
-        deductions: SettlementDeductions = SettlementDeductions()
+        deductions: SettlementDeductions = SettlementDeductions(),
+        /** Theo chứng từ khấu trừ thuế; null thì cộng thuế hằng tháng do app tính. */
+        actualTaxPaid: Long? = null
     ): AnnualResult {
 
         if (monthlyData.isEmpty()) return AnnualResult()
@@ -79,7 +84,7 @@ object AnnualTaxCalculator {
             dependentDeductionTotal = dependentDeductionTotal,
             otherDeductionTotal = otherDeductionTotal,
             taxableIncome = taxableIncome,
-            totalTaxPaid = monthlyResults.sumOf { it.tax },
+            totalTaxPaid = actualTaxPaid ?: monthlyResults.sumOf { it.tax },
             annualTax = SalaryTaxCalculator.calculateAnnualTax(year, taxableIncome)
         )
     }

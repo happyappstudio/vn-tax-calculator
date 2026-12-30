@@ -1,19 +1,18 @@
 package com.happyappstudio.vntax.ui.components
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.happyappstudio.vntax.core.business.BusinessType
+import com.happyappstudio.vntax.ui.business.utils.example
 import com.happyappstudio.vntax.ui.business.utils.formatRate
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BusinessTypeDropdown(
     selected: BusinessType,
@@ -22,64 +21,57 @@ fun BusinessTypeDropdown(
 
     var expanded by remember { mutableStateOf(false) }
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 
-        Text(
-            text = "Ngành nghề",
-            style = MaterialTheme.typography.labelMedium
-        )
+        FieldLabel("Ngành nghề")
 
-        OutlinedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-        ) {
-
-            Column(
-                modifier = Modifier.padding(12.dp)
-            ) {
-
-                Text(
-                    text = selected.label,
-                    fontWeight = FontWeight.Medium
-                )
-
-                Text(
-                    text = "GTGT ${formatRate(selected.vatRateBps)} • TNCN ${formatRate(selected.personalRateBps)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        DropdownMenu(
+        ExposedDropdownMenuBox(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onExpandedChange = { expanded = it }
         ) {
 
-            BusinessType.entries.forEach { type ->
+            OutlinedTextField(
+                value = selected.label,
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                modifier = Modifier
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
 
-                DropdownMenuItem(
-
-                    text = {
-
-                        Column {
-
-                            Text(type.label)
-
-                            Text(
-                                "GTGT ${formatRate(type.vatRateBps)} • TNCN ${formatRate(type.personalRateBps)}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                containerColor = MaterialTheme.colorScheme.surface
+            ) {
+                BusinessType.entries.forEach { type ->
+                    DropdownMenuItem(
+                        text = {
+                            Column(Modifier.padding(vertical = 6.dp)) {
+                                Text(
+                                    type.label,
+                                    fontSize = 15.sp,
+                                    fontWeight = if (type == selected) FontWeight.SemiBold
+                                    else FontWeight.Normal
+                                )
+                                Hint(type.example)
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelected(type)
                         }
-                    },
-
-                    onClick = {
-                        onSelected(type)
-                        expanded = false
-                    }
-                )
+                    )
+                }
             }
         }
+
+        Hint(
+            "Thuế GTGT ${formatRate(selected.vatRateBps)} doanh thu, " +
+                    "thuế TNCN ${formatRate(selected.personalRateBps)} phần vượt 1 tỷ"
+        )
     }
 }

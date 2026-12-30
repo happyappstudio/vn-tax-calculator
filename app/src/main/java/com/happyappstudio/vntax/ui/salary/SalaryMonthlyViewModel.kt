@@ -98,7 +98,8 @@ class SalaryMonthlyViewModel(
     // ================= UPDATE =================
 
     fun update(block: (SalaryMonthlyUiState) -> SalaryMonthlyUiState) {
-        _uiState.value = block(_uiState.value)
+        // Ẩn kết quả cũ khi dữ liệu nhập thay đổi.
+        _uiState.value = block(_uiState.value).copy(taxResult = null)
     }
 
     fun selectRegion(region: WageRegion) {
@@ -114,7 +115,7 @@ class SalaryMonthlyViewModel(
 
         val gross = state.grossIncome.toLongOrNull()
         if (gross == null || gross <= 0) {
-            _uiState.value = state.copy(grossError = "Vui lòng nhập thu nhập hợp lệ")
+            _uiState.value = state.copy(grossError = "Vui lòng nhập lương tháng")
             return
         }
 
@@ -123,6 +124,11 @@ class SalaryMonthlyViewModel(
             if (state.insuranceMode == "CUSTOM")
                 state.customInsuranceBase.toLongOrNull()
             else null
+
+        if (state.insuranceMode == "CUSTOM" && customBase == null) {
+            _uiState.value = state.copy(insuranceError = "Vui lòng nhập mức lương đóng bảo hiểm")
+            return
+        }
 
         val result = SalaryTaxCalculator.calculate(
             year = state.selectedYear.toInt(),

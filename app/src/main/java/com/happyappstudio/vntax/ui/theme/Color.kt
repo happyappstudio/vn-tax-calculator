@@ -14,7 +14,12 @@ val CardSurface = Color(0xFFFFFFFF)
 
 // Text
 val TextPrimary = Color(0xFF0F172A)
-val TextSecondary = Color(0xFF64748B)
+val TextSecondary = Color(0xFF475569)
 
 // Divider
 val Divider = Color(0xFFE5E7EB)
+
+// Trạng thái
+val SuccessGreen = Color(0xFF15803D)
+val WarningAmber = Color(0xFFB45309)
+val WarningBackground = Color(0xFFFEF3C7)
