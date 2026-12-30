@@ -122,7 +122,7 @@ fun BusinessLedgerScreen(
                         choices = listOf(
                             Choice(
                                 false, "Từ 1 tỷ trở xuống, hoặc mới kinh doanh",
-                                "Chỉ khai thuế từ quý có doanh thu cộng dồn vượt 1 tỷ"
+                                "Bắt đầu khai từ quý có doanh thu cộng dồn vượt 1 tỷ, tính cho cả doanh thu từ đầu năm"
                             ),
                             Choice(true, "Trên 1 tỷ", "Khai thuế từ quý I")
                         ),
@@ -242,20 +242,18 @@ fun BusinessLedgerScreen(
                         )
                     }
 
-                    val startsLate = !exempt && filing.periods.any { it.revenue > 0 && !it.mustFile }
+                    val firstFiled = filing.periods.firstOrNull { it.mustFile }
 
-                    if (startsLate) {
+                    if (!exempt && firstFiled != null && firstFiled.declaredRevenue != firstFiled.revenue) {
                         NoticeCard(
-                            "App tính thuế GTGT từ quý có doanh thu cộng dồn vượt 1 tỷ. " +
-                                    "Chưa có văn bản nói rõ về doanh thu các quý trước đó, " +
-                                    "bạn nên hỏi thuế cơ sở quản lý mình.",
-                            warning = true
+                            "Kỳ đầu tiên vượt 1 tỷ, bạn khai và nộp thuế cho toàn bộ doanh thu từ đầu năm, " +
+                                    "nên số thuế kỳ đó cao hơn. Các kỳ sau chỉ tính doanh thu của kỳ."
                         )
                     }
 
                     if (!exempt) {
 
-                        AnnualTaxSteps(annual, vatCoversWholeYear = !startsLate)
+                        AnnualTaxSteps(annual)
 
                         if (totalExpense > 0 && allowed.size > 1) {
                             MethodComparison(

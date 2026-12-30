@@ -21,7 +21,7 @@ fun formatDate(date: LocalDate): String =
 
 /** Từng bước tính thuế của cả năm. */
 @Composable
-fun AnnualTaxSteps(result: BusinessTaxResult, vatCoversWholeYear: Boolean = true) {
+fun AnnualTaxSteps(result: BusinessTaxResult) {
 
     SectionCard("Cách tính") {
 
@@ -32,10 +32,7 @@ fun AnnualTaxSteps(result: BusinessTaxResult, vatCoversWholeYear: Boolean = true
         BreakdownRow(
             "1. Thuế GTGT",
             dong(result.vatTax),
-            if (vatCoversWholeYear)
-                "Toàn bộ doanh thu × ${formatRate(result.vatRateBps)}"
-            else
-                "Doanh thu từ kỳ bắt đầu phải khai × ${formatRate(result.vatRateBps)}",
+            "Toàn bộ doanh thu × ${formatRate(result.vatRateBps)}",
             strong = true
         )
 
@@ -122,6 +119,9 @@ fun FilingSchedule(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     BreakdownRow(name, dong(period.totalTax), strong = true)
+                    if (period.declaredRevenue != period.revenue) {
+                        Hint("Khai doanh thu từ đầu năm đến hết kỳ này: ${dong(period.declaredRevenue)}")
+                    }
                     Hint("GTGT ${dong(period.vatTax)} + TNCN ${dong(period.personalTax)}")
                     if (period.deductedRevenue > 0) {
                         Hint("Đã trừ ${dong(period.deductedRevenue)} trong mức 1 tỷ không tính thuế TNCN")

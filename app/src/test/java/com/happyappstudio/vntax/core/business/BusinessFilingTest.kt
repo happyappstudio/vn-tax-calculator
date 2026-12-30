@@ -54,8 +54,13 @@ class BusinessFilingTest {
     fun `giua nam moi vuot 1 ty thi khai tu quy vuot`() {
         val f = filing(2027, 400 * million, 400 * million, 400 * million, 400 * million, fromStart = false)
         assertEquals(listOf(false, false, true, true), f.periods.map { it.mustFile })
-        assertEquals(listOf(0L, 0L, 4 * million, 4 * million), f.periods.map { it.vatTax })
-        assertEquals(8 * million, f.annual.vatTax)
+        assertEquals(listOf(0L, 0L, 12 * million, 4 * million), f.periods.map { it.vatTax })
+        // Lần khai đầu gồm cả doanh thu quý 1, 2: 1,2 tỷ, trừ đủ 1 tỷ khi tính TNCN.
+        assertEquals(1_200 * million, f.periods[2].declaredRevenue)
+        assertEquals(1_000 * million, f.periods[2].deductedRevenue)
+        assertEquals(listOf(0L, 0L, 700_000L, 1_400_000L), f.periods.map { it.personalTax })
+        assertEquals(400 * million, f.periods[3].declaredRevenue)
+        assertEquals(16 * million, f.annual.vatTax)
         assertEquals(0, f.settlement)
     }
 
