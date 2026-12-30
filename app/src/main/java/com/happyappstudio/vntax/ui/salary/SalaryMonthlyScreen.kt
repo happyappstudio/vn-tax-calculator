@@ -15,6 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
+import com.happyappstudio.vntax.core.salary.SalaryTaxRules
+import com.happyappstudio.vntax.core.salary.WageRegion
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.ui.components.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -226,6 +229,30 @@ fun SalaryMonthlyScreen(
                 }
             }
 
+            // ===== REGION =====
+            // Vùng chỉ ảnh hưởng khi lương đóng BH vượt trần BHTN thấp nhất (vùng IV).
+            val insuranceBase = SalaryTaxCalculator.insuranceBase(
+                uiState.grossIncome.toLongOrNull() ?: 0,
+                uiState.insuranceMode,
+                uiState.customInsuranceBase.toLongOrNull()
+            )
+
+            if (insuranceBase > SalaryTaxRules.unemploymentInsuranceCap(
+                    uiState.selectedYear.toInt(), WageRegion.IV
+                )
+            ) {
+                AppDropdown(
+                    label = "Vùng lương tối thiểu (trần BHTN)",
+                    value = uiState.region.label,
+                    options = WageRegion.entries.map { it.label },
+                    onSelected = { label ->
+                        viewModel.selectRegion(
+                            WageRegion.entries.first { it.label == label }
+                        )
+                    }
+                )
+            }
+
             // ===== DEPENDENTS =====
 
             Text("Số người phụ thuộc", fontWeight = FontWeight.Normal, fontSize = 10.sp)
@@ -262,16 +289,7 @@ fun SalaryMonthlyScreen(
                 val gross = uiState.grossIncome.toLongOrNull() ?: 0
                 val allowance = uiState.nonTaxableAllowance.toLongOrNull() ?: 0
 
-                val personalDeduction =
-                    if (uiState.selectedYear == "2025") 11_000_000L
-                    else 15_500_000L
-
-                val dependentDeductionPerPerson =
-                    if (uiState.selectedYear == "2025") 4_400_000L
-                    else 6_200_000L
-
-                val dependentDeductionTotal =
-                    dependentDeductionPerPerson * uiState.dependents
+                val year = uiState.selectedYear.toInt()
 
                 AppCard(
                     modifier = Modifier
@@ -304,19 +322,29 @@ fun SalaryMonthlyScreen(
                     ResultRow(
                         "Bảo hiểm",
                         MoneyFormatter.format(result.insurance),
-                        info="Tiền đóng Bảo hiểm = 10.5% * Mức lương đóng bảo hiểm (Gồm 8% Bảo hiểm xã hội (hưu trí, tử tuất) và 1.5% Bảo hiểm y tế (BHYT) và 1% Bảo hiểm thất nghiệp (BHTN)"
+                        info = "Gồm BHXH 8% và BHYT 1,5% trên mức lương đóng BH, tối đa " +
+                                MoneyFormatter.format(
+                                    SalaryTaxRules.socialInsuranceCap(
+                                        year, uiState.selectedMonth.toInt()
+                                    )
+                                ) +
+                                "đ; BHTN 1%, tối đa " +
+                                MoneyFormatter.format(
+                                    SalaryTaxRules.unemploymentInsuranceCap(year, uiState.region)
+                                ) +
+                                "đ (${uiState.region.label})"
                     )
 
                     ResultRow(
                         "Giảm trừ bản thân",
-                        MoneyFormatter.format(personalDeduction),
+                        MoneyFormatter.format(result.personalDeduction),
                         info="Khoản giảm trừ gia cảnh cho bản thân người nộp thuế - cố định do nhà nước quy định"
                     )
 
                     ResultRow(
                         "Giảm trừ phụ thuộc",
-                        MoneyFormatter.format(dependentDeductionTotal),
-                        info="Khoản giảm trừ gia cảnh cho những người phụ thuộc. Mỗi người phụ thuộc được giảm "+ MoneyFormatter.format(dependentDeductionPerPerson) + "đ"
+                        MoneyFormatter.format(result.dependentDeduction),
+                        info="Khoản giảm trừ gia cảnh cho những người phụ thuộc. Mỗi người phụ thuộc được giảm "+ MoneyFormatter.format(SalaryTaxRules.dependentDeduction(year)) + "đ"
                     )
 
                     HorizontalDivider(
@@ -324,17 +352,17 @@ fun SalaryMonthlyScreen(
                     )
 
                     ResultRow(
-                        "Thu nhập chịu thuế",
+                        "Thu nhập tính thuế",
                         MoneyFormatter.format(result.taxableIncome),
                         bold = true,
-                        info="Thu nhập chịu thuế = Lương tháng - Bảo hiểm - Giảm trừ bản thân - Giảm trừ phụ thuộc"
+                        info="Thu nhập tính thuế = Lương tháng - Bảo hiểm - Giảm trừ bản thân - Giảm trừ phụ thuộc"
                     )
 
                     ResultRow(
                         "Thuế phải nộp",
                         MoneyFormatter.format(result.tax),
                         bold = true,
-                        info="Thuế phải nộp là thuế lũy tiến tính trên khoản Thu nhập chịu thuế"
+                        info="Thuế phải nộp là thuế lũy tiến tính trên khoản Thu nhập tính thuế"
                     )
 
                     HorizontalDivider(

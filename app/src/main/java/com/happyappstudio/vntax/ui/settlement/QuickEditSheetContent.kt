@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
+import com.happyappstudio.vntax.core.salary.WageRegion
 import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.data.local.entity.SalaryMonthlyEntity
 import com.happyappstudio.vntax.data.store.SalaryProfileRepository
@@ -34,6 +35,8 @@ fun QuickEditSheetContent(
     var insuranceMode by remember { mutableStateOf("GROSS") }
     var customInsuranceBase by remember { mutableStateOf("") }
     var dependents by remember { mutableStateOf(0) }
+
+    var region by remember { mutableStateOf(WageRegion.I) }
 
     var isExistingMonth by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
@@ -71,6 +74,8 @@ fun QuickEditSheetContent(
                 dependents = profile.dependents
             }
         }
+
+        region = profileRepo.loadRegion()
 
         isLoading = false
     }
@@ -208,11 +213,13 @@ fun QuickEditSheetContent(
                     val result =
                         SalaryTaxCalculator.calculate(
                             year = year,
+                            month = month,
                             grossIncome = gross,
                             nonTaxableAllowance = allowance,
                             insuranceMode = insuranceMode,
                             customInsuranceBase = customBase,
-                            dependents = dependents
+                            dependents = dependents,
+                            region = region
                         )
 
                     coroutineScope.launch {

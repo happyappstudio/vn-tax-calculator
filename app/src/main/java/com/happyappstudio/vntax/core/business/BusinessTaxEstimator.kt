@@ -1,75 +1,85 @@
 package com.happyappstudio.vntax.core.business
 
+/**
+ * Tháng và quý được quy đổi ra cả năm để xác định mốc doanh thu, rồi chia đều.
+ * Đây là số ước tính; số chính thức dựa trên doanh thu thực tế của cả năm.
+ */
 object BusinessTaxEstimator {
 
+    const val MONTHS_PER_YEAR = 12
+    const val QUARTERS_PER_YEAR = 4
+
     fun fromMonth(
+        year: Int,
         monthlyRevenue: Long,
         monthlyExpense: Long?,
         businessType: BusinessType,
-        method: BusinessTaxMethod
-    ): BusinessTaxResult {
-
-        val annualRevenue = monthlyRevenue * 12
-        val annualExpense = monthlyExpense?.times(12)
-
-        val yearly = BusinessTaxYearlyRule.calculate(
-            annualRevenue = annualRevenue,
-            annualExpense = annualExpense,
-            businessType = businessType,
-            method = method
-        )
-
-        return yearly.scale(12)
-    }
+        method: BusinessTaxMethod,
+        vatReduced: Boolean = false
+    ): BusinessTaxResult = fromPeriod(
+        MONTHS_PER_YEAR, year, monthlyRevenue, monthlyExpense,
+        businessType, method, vatReduced
+    )
 
     fun fromQuarter(
+        year: Int,
         quarterRevenue: Long,
         quarterExpense: Long?,
         businessType: BusinessType,
-        method: BusinessTaxMethod
-    ): BusinessTaxResult {
-
-        val annualRevenue = quarterRevenue * 4
-        val annualExpense = quarterExpense?.times(4)
-
-        val yearly = BusinessTaxYearlyRule.calculate(
-            annualRevenue = annualRevenue,
-            annualExpense = annualExpense,
-            businessType = businessType,
-            method = method
-        )
-
-        return yearly.scale(4)
-    }
+        method: BusinessTaxMethod,
+        vatReduced: Boolean = false
+    ): BusinessTaxResult = fromPeriod(
+        QUARTERS_PER_YEAR, year, quarterRevenue, quarterExpense,
+        businessType, method, vatReduced
+    )
 
     fun fromYear(
+        year: Int,
         annualRevenue: Long,
         annualExpense: Long?,
         businessType: BusinessType,
-        method: BusinessTaxMethod
-    ): BusinessTaxResult {
+        method: BusinessTaxMethod,
+        vatReduced: Boolean = false
+    ): BusinessTaxResult = BusinessTaxYearlyRule.calculate(
+        year = year,
+        annualRevenue = annualRevenue,
+        annualExpense = annualExpense,
+        businessType = businessType,
+        method = method,
+        vatReduced = vatReduced
+    )
 
-        return BusinessTaxYearlyRule.calculate(
-            annualRevenue = annualRevenue,
-            annualExpense = annualExpense,
-            businessType = businessType,
-            method = method
-        )
-    }
+    private fun fromPeriod(
+        periodsPerYear: Int,
+        year: Int,
+        revenue: Long,
+        expense: Long?,
+        businessType: BusinessType,
+        method: BusinessTaxMethod,
+        vatReduced: Boolean
+    ): BusinessTaxResult = fromYear(
+        year = year,
+        annualRevenue = revenue * periodsPerYear,
+        annualExpense = expense?.times(periodsPerYear),
+        businessType = businessType,
+        method = method,
+        vatReduced = vatReduced
+    ).scale(periodsPerYear)
 
     private fun BusinessTaxResult.scale(divisor: Int): BusinessTaxResult {
 
-        val scaledRevenue = revenue / divisor
-        val scaledProfit = profit / divisor
-        val scaledVat = vatTax / divisor
-        val scaledPersonal = personalTax / divisor
+        val vat = vatTax / divisor
+        val beforeReduction = personalTaxBeforeReduction / divisor
+        val personal = personalTax / divisor
 
         return copy(
-            revenue = scaledRevenue,
-            profit = scaledProfit,
-            vatTax = scaledVat,
-            personalTax = scaledPersonal,
-            totalTax = scaledVat + scaledPersonal
+            revenue = revenue / divisor,
+            profit = profit / divisor,
+            vatTax = vat,
+            personalTaxBeforeReduction = beforeReduction,
+            personalTaxReduction = beforeReduction - personal,
+            personalTax = personal,
+            totalTax = vat + personal
         )
     }
 }

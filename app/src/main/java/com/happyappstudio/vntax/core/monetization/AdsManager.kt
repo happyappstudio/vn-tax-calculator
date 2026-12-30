@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.core.monetization
 
+import com.happyappstudio.vntax.BuildConfig
 import android.app.Activity
 import android.content.Context
 import android.util.Log
@@ -35,8 +36,7 @@ object AdsManager {
 
         InterstitialAd.load(
             context,
-            //"ca-app-pub-3940256099942544/1033173712", // Test unit
-            "ca-app-pub-8782602656272694/2762361569",
+            BuildConfig.ADMOB_INTERSTITIAL_ID,
             adRequest,
             object : InterstitialAdLoadCallback() {
 

@@ -2,11 +2,24 @@ package com.happyappstudio.vntax.data.store
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import com.happyappstudio.vntax.core.salary.WageRegion
 import kotlinx.coroutines.flow.first
 
 class SalaryProfileRepository(
     private val context: Context
 ) {
+
+    suspend fun loadRegion(): WageRegion =
+        WageRegion.fromName(
+            context.salaryProfileDataStore.data.first()[SalaryProfileKeys.REGION]
+        )
+
+    suspend fun saveRegion(region: WageRegion) {
+
+        context.salaryProfileDataStore.edit {
+            it[SalaryProfileKeys.REGION] = region.name
+        }
+    }
 
     suspend fun load(): SalaryProfile? {
 

@@ -110,10 +110,11 @@ fun DisclaimerScreen(
 
                 """
 This application is not affiliated with, endorsed by, or representing 
-the Government of Vietnam or the General Department of Taxation.
+the Government of Vietnam or the Department of Taxation.
 
 The tax calculations provided by this app are for reference purposes only 
 and may not reflect the latest regulations.
+Tax rules last reviewed: ${LegalSources.REVIEWED_ON}.
 
 Users should verify tax information from official government sources 
 or consult tax authorities when necessary.
@@ -123,10 +124,11 @@ or consult tax authorities when necessary.
 
                 """
 Ứng dụng này không liên kết, không đại diện và không được xác nhận 
-bởi Chính phủ Việt Nam hoặc Tổng cục Thuế.
+bởi Chính phủ Việt Nam hoặc Cục Thuế.
 
 Các kết quả tính thuế trong ứng dụng chỉ mang tính tham khảo 
 và có thể chưa phản ánh đầy đủ các quy định mới nhất.
+Mức thuế được rà soát gần nhất ngày ${LegalSources.REVIEWED_ON}.
 
 Người dùng nên kiểm tra thông tin tại các nguồn chính thức 
 hoặc liên hệ cơ quan thuế khi cần thiết.
@@ -149,9 +151,9 @@ hoặc liên hệ cơ quan thuế khi cần thiết.
 
         Text(
             text = if (isEnglish)
-                "General Department of Taxation (Vietnam)"
+                "Department of Taxation (Ministry of Finance)"
             else
-                "Tổng cục Thuế Việt Nam"
+                "Cục Thuế (Bộ Tài chính)"
         )
 
         Text(
@@ -178,6 +180,10 @@ hoặc liên hệ cơ quan thuế khi cần thiết.
                 uriHandler.openUri("https://chinhphu.vn")
             }
         )
+
+        Spacer(Modifier.height(12.dp))
+
+        LegalLinks(LegalSources.ALL)
 
         Spacer(Modifier.height(40.dp))
     }

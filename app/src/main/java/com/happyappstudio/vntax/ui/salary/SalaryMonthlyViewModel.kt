@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
+import com.happyappstudio.vntax.core.salary.WageRegion
 import com.happyappstudio.vntax.core.salary.SalaryTaxResult
 import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.data.local.entity.SalaryMonthlyEntity
@@ -90,7 +91,7 @@ class SalaryMonthlyViewModel(
                 }
             }
 
-            _uiState.value = newState
+            _uiState.value = newState.copy(region = profileRepo.loadRegion())
         }
     }
 
@@ -98,6 +99,11 @@ class SalaryMonthlyViewModel(
 
     fun update(block: (SalaryMonthlyUiState) -> SalaryMonthlyUiState) {
         _uiState.value = block(_uiState.value)
+    }
+
+    fun selectRegion(region: WageRegion) {
+        update { it.copy(region = region) }
+        viewModelScope.launch { profileRepo.saveRegion(region) }
     }
 
     // ================= CALCULATE =================
@@ -120,11 +126,13 @@ class SalaryMonthlyViewModel(
 
         val result = SalaryTaxCalculator.calculate(
             year = state.selectedYear.toInt(),
+            month = state.selectedMonth.toInt(),
             grossIncome = gross,
             nonTaxableAllowance = allowance,
             insuranceMode = state.insuranceMode,
             customInsuranceBase = customBase,
-            dependents = state.dependents
+            dependents = state.dependents,
+            region = state.region
         )
 
         _uiState.value = state.copy(taxResult = result)

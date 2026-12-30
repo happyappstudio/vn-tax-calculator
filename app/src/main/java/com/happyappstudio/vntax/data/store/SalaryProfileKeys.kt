@@ -18,6 +18,9 @@ object SalaryProfileKeys {
     val INSURANCE_BASE =
         longPreferencesKey("insurance_base")
 
+    val REGION =
+        stringPreferencesKey("wage_region")
+
     val DEPENDENTS =
         intPreferencesKey("dependents")
 }

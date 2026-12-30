@@ -11,7 +11,8 @@ import com.happyappstudio.vntax.ui.settlement.MonthUiModel
 
 fun buildBusinessMonthUi(
     data: List<BusinessMonthlyEntity>,
-    method: BusinessTaxMethod
+    method: BusinessTaxMethod,
+    vatReduced: Boolean
 ): List<BusinessMonthUiModel> {
 
     val map =
@@ -37,11 +38,13 @@ fun buildBusinessMonthUi(
             val tax =
                 BusinessTaxEstimator.fromMonth(
 
+                    year = entity.year,
                     monthlyRevenue = entity.revenue,
                     monthlyExpense = entity.expense,
 
                     businessType = entity.businessType,
-                    method = method
+                    method = method,
+                    vatReduced = vatReduced
                 )
 
             BusinessMonthUiModel(
@@ -58,7 +61,8 @@ fun buildBusinessMonthUi(
 
 fun buildBusinessQuarterUi(
     data: List<BusinessQuarterEntity>,
-    method: BusinessTaxMethod
+    method: BusinessTaxMethod,
+    vatReduced: Boolean
 ): List<BusinessQuarterUiModel> {
 
     val map = data.associateBy { it.quarter }
@@ -83,11 +87,13 @@ fun buildBusinessQuarterUi(
             val tax =
                 BusinessTaxEstimator.fromQuarter(
 
+                    year = entity.year,
                     quarterRevenue = entity.revenue,
                     quarterExpense = entity.expense,
 
                     businessType = entity.businessType,
-                    method = method
+                    method = method,
+                    vatReduced = vatReduced
                 )
 
             BusinessQuarterUiModel(

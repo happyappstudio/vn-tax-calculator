@@ -1,8 +1,5 @@
 package com.happyappstudio.vntax.ui.business
 
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -16,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.happyappstudio.vntax.core.business.BusinessTaxEstimator
 import com.happyappstudio.vntax.core.business.BusinessTaxMethod
-import com.happyappstudio.vntax.core.business.BusinessTaxMethodResolver
+import com.happyappstudio.vntax.core.business.BusinessTaxRules
 import com.happyappstudio.vntax.core.business.BusinessType
 import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.data.local.AppDatabase
@@ -26,6 +23,9 @@ import com.happyappstudio.vntax.data.local.entity.BusinessQuarterEntity
 import com.happyappstudio.vntax.data.store.BusinessSettingsRepository
 import com.happyappstudio.vntax.ui.business.utils.buildBusinessMonthUi
 import com.happyappstudio.vntax.ui.business.utils.buildBusinessQuarterUi
+import com.happyappstudio.vntax.ui.business.utils.businessTaxNote
+import com.happyappstudio.vntax.ui.business.utils.personalTaxExplanation
+import com.happyappstudio.vntax.ui.business.utils.vatExplanation
 import com.happyappstudio.vntax.ui.components.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +60,8 @@ fun BusinessYearScreen(
         mutableStateOf(BusinessType.TRADE)
     }
 
+    var vatReduced by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
 
         val (savedMode, savedMethod, savedType) =
@@ -73,12 +75,8 @@ fun BusinessYearScreen(
             else
                 BusinessTaxMethod.REVENUE
 
-        selectedBusinessType =
-            try {
-                BusinessType.valueOf(savedType)
-            } catch (e: Exception) {
-                BusinessType.TRADE
-            }
+        selectedBusinessType = BusinessType.fromName(savedType)
+        vatReduced = settingsRepo.loadVatReduced()
     }
 
     var showMonthSheet by remember { mutableStateOf(false) }
@@ -101,7 +99,8 @@ fun BusinessYearScreen(
         months =
             buildBusinessMonthUi(
                 data = data,
-                method = selectedTaxMethod
+                method = selectedTaxMethod,
+                vatReduced = vatReduced
             )
     }
 
@@ -114,7 +113,8 @@ fun BusinessYearScreen(
         quarters =
             buildBusinessQuarterUi(
                 data = data,
-                method = selectedTaxMethod
+                method = selectedTaxMethod,
+                vatReduced = vatReduced
             )
     }
 
@@ -152,45 +152,36 @@ fun BusinessYearScreen(
         }
     }
 
-    val allowedMethods = remember(totalRevenue) {
-        BusinessTaxMethodResolver.allowedMethods(totalRevenue)
+    val allowedMethods = remember(selectedYear, totalRevenue, selectedBusinessType) {
+        BusinessTaxRules.allowedMethods(
+            selectedYear,
+            totalRevenue,
+            selectedBusinessType
+        )
     }
 
-    val taxMethodEnabled by remember(allowedMethods) {
-        derivedStateOf { allowedMethods.size > 1 }
-    }
+    // Không ghi đè lựa chọn đã lưu khi luật không cho phép dùng ở mức doanh thu này.
+    val appliedMethod =
+        if (selectedTaxMethod in allowedMethods) selectedTaxMethod
+        else allowedMethods.first()
 
-    val taxResult by remember(
+    val taxResult = remember(
+        selectedYear,
         totalRevenue,
         totalExpense,
-        selectedTaxMethod
+        selectedBusinessType,
+        appliedMethod,
+        vatReduced
     ) {
-        derivedStateOf {
-
-            if (totalRevenue == 0L) return@derivedStateOf null
-
-            BusinessTaxEstimator.fromYear(
-
-                annualRevenue = totalRevenue,
-
-                annualExpense =
-                    if (selectedTaxMethod == BusinessTaxMethod.PROFIT)
-                        totalExpense
-                    else
-                        null,
-
-                businessType = selectedBusinessType,
-
-                method = selectedTaxMethod
-            )
-        }
-    }
-
-    LaunchedEffect(allowedMethods) {
-
-        if (selectedTaxMethod !in allowedMethods) {
-            selectedTaxMethod = allowedMethods.first()
-        }
+        if (totalRevenue == 0L) null
+        else BusinessTaxEstimator.fromYear(
+            year = selectedYear,
+            annualRevenue = totalRevenue,
+            annualExpense = totalExpense,
+            businessType = selectedBusinessType,
+            method = appliedMethod,
+            vatReduced = vatReduced
+        )
     }
 
     val scrollState = rememberScrollState()
@@ -213,7 +204,7 @@ fun BusinessYearScreen(
             AppDropdown(
                 label = "Năm",
                 value = selectedYear.toString(),
-                options = (currentYear ..currentYear + 1)
+                options = (maxOf(currentYear - 1, BusinessTaxRules.FIRST_SUPPORTED_YEAR)..currentYear + 1)
                     .map { it.toString() },
                 onSelected = { selectedYear = it.toInt() }
             )
@@ -260,38 +251,21 @@ fun BusinessYearScreen(
                 AppDropdown(
                     label = "Tính thuế",
 
-                    value =
-                        if (selectedTaxMethod == BusinessTaxMethod.REVENUE)
-                            "Doanh thu"
-                        else
-                            "Lợi nhuận",
+                    value = appliedMethod.shortLabel,
 
-                    options =
-                        allowedMethods.map {
+                    options = allowedMethods.map { it.shortLabel },
 
-                            if (it == BusinessTaxMethod.REVENUE)
-                                "Doanh thu"
-                            else
-                                "Lợi nhuận"
-                        },
-
-                    enabled = taxMethodEnabled,
+                    enabled = allowedMethods.size > 1,
 
                     onSelected = {
 
                         selectedTaxMethod =
-                            if (it == "Doanh thu")
-                                BusinessTaxMethod.REVENUE
-                            else
-                                BusinessTaxMethod.PROFIT
+                            BusinessTaxMethod.entries.first { m ->
+                                m.shortLabel == it
+                            }
 
                         scope.launch {
-                            settingsRepo.saveTaxMethod(
-                                if (selectedTaxMethod == BusinessTaxMethod.PROFIT)
-                                    "PROFIT"
-                                else
-                                    "REVENUE"
-                            )
+                            settingsRepo.saveTaxMethod(selectedTaxMethod.name)
                         }
                     },
 
@@ -299,20 +273,24 @@ fun BusinessYearScreen(
                 )
             }
 
-            if (!taxMethodEnabled) {
+            if (BusinessTaxRules.canReduceVat(selectedYear, selectedBusinessType)) {
+                VatReductionSwitch(
+                    checked = vatReduced,
+                    onCheckedChange = {
+                        vatReduced = it
+                        scope.launch { settingsRepo.saveVatReduced(it) }
+                    }
+                )
+            }
 
+            businessTaxNote(
+                selectedYear,
+                totalRevenue,
+                selectedBusinessType,
+                appliedMethod
+            )?.let {
                 Text(
-                    text =
-                        when {
-
-                            totalRevenue <= 500_000_000 ->
-                                "Doanh thu ≤ 500 triệu: không phát sinh thuế"
-
-                            totalRevenue > 3_000_000_000 ->
-                                "Doanh thu > 3 tỷ: bắt buộc tính theo lợi nhuận"
-
-                            else -> ""
-                        },
+                    text = it,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray
                 )
@@ -321,8 +299,6 @@ fun BusinessYearScreen(
             taxResult?.let {
 
                 val profit = totalRevenue - totalExpense
-                val vatRate = it.vatRate * 100
-                val pitRate = it.personalRate * 100
 
                 AppCard(
                     modifier = Modifier.fillMaxWidth()
@@ -335,7 +311,7 @@ fun BusinessYearScreen(
                         info = "Tổng doanh thu theo năm"
                     )
 
-                    if (selectedTaxMethod == BusinessTaxMethod.PROFIT) {
+                    if (appliedMethod == BusinessTaxMethod.PROFIT) {
 
                         ResultRow(
                             "Tổng chi phí",
@@ -359,15 +335,13 @@ fun BusinessYearScreen(
                     ResultRow(
                         "Thuế GTGT",
                         MoneyFormatter.format(it.vatTax),
-                        info = "Thuế GTGT = Tổng doanh thu * $vatRate%"
+                        info = it.vatExplanation()
                     )
 
                     ResultRow(
                         "Thuế TNCN",
                         MoneyFormatter.format(it.personalTax),
-                        info= if (selectedTaxMethod == BusinessTaxMethod.PROFIT)
-                            "Thuế TNCN = Tổng lợi nhuận * $pitRate%"
-                        else "Thuế TNCN = (Tổng doanh thu năm - 500tr) * $pitRate%"
+                        info = it.personalTaxExplanation(periodsPerYear = 1)
                     )
 
                     HorizontalDivider(
@@ -403,7 +377,7 @@ fun BusinessYearScreen(
 
                 BusinessMonthGrid(
                     items = months,
-                    showExpense = selectedTaxMethod == BusinessTaxMethod.PROFIT,
+                    showExpense = appliedMethod == BusinessTaxMethod.PROFIT,
                     onClick = {
                         editMonth = it
                         showMonthSheet = true
@@ -415,7 +389,7 @@ fun BusinessYearScreen(
 
                 BusinessQuarterGrid(
                     items = quarters,
-                    showExpense = selectedTaxMethod == BusinessTaxMethod.PROFIT,
+                    showExpense = appliedMethod == BusinessTaxMethod.PROFIT,
                     onClick = {
 
                         editQuarter = it
@@ -430,34 +404,7 @@ fun BusinessYearScreen(
             Spacer(Modifier.height(16.dp))
 
             //===== LINK THAM KHẢO ======
-            Text(
-                text = "Xem luật thuế 2026 - Thuế TNCN",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
-
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/luat109-2025.pdf")
-                    )
-
-                    context.startActivity(intent)
-
-                }
-            )
-            Text(
-                text = "Xem luật thuế 2026 - Thuế với hoạt động kinh doanh trên nền tảng TMKĐ, nền tảng số của hộ, cá nhân",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
-
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/6/117-ndcp.signed.pdf")
-                    )
-
-                    context.startActivity(intent)
-
-                }
-            )
+            LegalLinks(LegalSources.BUSINESS)
         }
     }
 
@@ -483,7 +430,7 @@ fun BusinessYearScreen(
                                 revenue = revenue,
                                 expense = expense,
                                 businessType = selectedBusinessType,
-                                taxMethod = selectedTaxMethod
+                                taxMethod = appliedMethod
                             )
                             db.businessMonthlyDao().insert(entity)
                             reloadMonths()
@@ -530,7 +477,7 @@ fun BusinessYearScreen(
                                 revenue = revenue,
                                 expense = expense,
                                 businessType = selectedBusinessType,
-                                method = selectedTaxMethod,
+                                method = appliedMethod,
                                 vatTax = 0,
                                 personalTax = 0
                             )

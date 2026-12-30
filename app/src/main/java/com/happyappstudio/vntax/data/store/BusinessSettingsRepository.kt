@@ -25,6 +25,16 @@ class BusinessSettingsRepository(
         return Triple(mode, taxMethod, businessType)
     }
 
+    suspend fun loadVatReduced(): Boolean =
+        context.businessDataStore.data.first()[BusinessSettingsKeys.VAT_REDUCED] ?: false
+
+    suspend fun saveVatReduced(reduced: Boolean) {
+
+        context.businessDataStore.edit {
+            it[BusinessSettingsKeys.VAT_REDUCED] = reduced
+        }
+    }
+
     suspend fun saveMode(mode: String) {
 
         context.businessDataStore.edit {

@@ -1,7 +1,6 @@
 package com.happyappstudio.vntax.ui.business
 
 import android.app.Activity
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.happyappstudio.vntax.core.business.BusinessTaxEstimator
 import com.happyappstudio.vntax.core.business.BusinessTaxMethod
 import com.happyappstudio.vntax.core.business.BusinessTaxResult
+import com.happyappstudio.vntax.core.business.BusinessTaxRules
 import com.happyappstudio.vntax.core.business.BusinessType
 import com.happyappstudio.vntax.core.monetization.AdsManager
 import com.happyappstudio.vntax.core.monetization.NativeAdSmall
@@ -25,6 +25,9 @@ import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.local.entity.BusinessQuarterEntity
 import com.happyappstudio.vntax.data.remote.FirestoreSync
 import com.happyappstudio.vntax.data.store.BusinessSettingsRepository
+import com.happyappstudio.vntax.ui.business.utils.businessTaxNote
+import com.happyappstudio.vntax.ui.business.utils.personalTaxExplanation
+import com.happyappstudio.vntax.ui.business.utils.vatExplanation
 import com.happyappstudio.vntax.ui.components.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,6 +74,8 @@ fun BusinessQuarterScreen(
     var businessType by remember { mutableStateOf(BusinessType.TRADE) }
     var taxMethod by remember { mutableStateOf(BusinessTaxMethod.REVENUE) }
 
+    var vatReduced by remember { mutableStateOf(false) }
+
     var taxResult by remember { mutableStateOf<BusinessTaxResult?>(null) }
 
     LaunchedEffect(Unit) {
@@ -84,12 +89,8 @@ fun BusinessQuarterScreen(
             else
                 BusinessTaxMethod.REVENUE
 
-        businessType =
-            try {
-                BusinessType.valueOf(savedType)
-            } catch (e: Exception) {
-                BusinessType.TRADE
-            }
+        businessType = BusinessType.fromName(savedType)
+        vatReduced = settingsRepo.loadVatReduced()
     }
 
     // ===== LOAD DB -> UI =====
@@ -147,7 +148,7 @@ fun BusinessQuarterScreen(
                     AppDropdown(
                         label = "Năm",
                         value = selectedYear.toString(),
-                        options = (currentYear - 1..currentYear + 1)
+                        options = (maxOf(currentYear - 1, BusinessTaxRules.FIRST_SUPPORTED_YEAR)..currentYear + 1)
                             .map { it.toString() },
                         onSelected = {
                             selectedYear = it.toInt()
@@ -233,41 +234,65 @@ fun BusinessQuarterScreen(
                 }
             )
 
+            // ===== VAT REDUCTION =====
+            if (BusinessTaxRules.canReduceVat(selectedYear, businessType)) {
+                VatReductionSwitch(
+                    checked = vatReduced,
+                    onCheckedChange = {
+                        vatReduced = it
+                        taxResult = null
+                        scope.launch { settingsRepo.saveVatReduced(it) }
+                    }
+                )
+            }
+
             // ===== TAX METHOD =====
-            val quarterRevenue =
-                (revenueDigits.toLongOrNull() ?: 0) * 4
+            // Mốc doanh thu tính theo năm nên quy đổi doanh thu quý ra cả năm.
+            val estimatedAnnualRevenue =
+                (revenueDigits.toLongOrNull() ?: 0) * BusinessTaxEstimator.QUARTERS_PER_YEAR
+
+            val allowedMethods = BusinessTaxRules.allowedMethods(
+                selectedYear,
+                estimatedAnnualRevenue,
+                businessType
+            )
+
+            val appliedMethod =
+                if (taxMethod in allowedMethods) taxMethod
+                else allowedMethods.first()
+
             AppDropdown(
                 label = "Phương pháp tính thuế",
-                value = taxMethod.label,
-                options = BusinessTaxMethod.entries.map { it.label },
+                value = appliedMethod.label,
+                options = allowedMethods.map { it.label },
+                enabled = allowedMethods.size > 1,
                 onSelected = { selected ->
 
-                    if (quarterRevenue > 3_000_000_000L) {
-                        Toast.makeText(
-                            context,
-                            "Doanh thu > 3 tỷ theo luật chỉ được tính theo doanh thu",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        return@AppDropdown
-                    }
-
                     taxMethod =
-                        BusinessTaxMethod.entries.first { e ->
-                            e.label == selected
+                        BusinessTaxMethod.entries.first {
+                            it.label == selected
                         }
 
                     taxResult = null
 
                     scope.launch {
-                        settingsRepo.saveTaxMethod(
-                            if (taxMethod == BusinessTaxMethod.PROFIT)
-                                "PROFIT"
-                            else
-                                "REVENUE"
-                        )
+                        settingsRepo.saveTaxMethod(taxMethod.name)
                     }
                 }
             )
+
+            businessTaxNote(
+                selectedYear,
+                estimatedAnnualRevenue,
+                businessType,
+                appliedMethod
+            )?.let {
+                Text(
+                    text = "Ước tính cả năm: ${MoneyFormatter.format(estimatedAnnualRevenue)}. $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             // ===== BUTTON =====
 
@@ -284,11 +309,13 @@ fun BusinessQuarterScreen(
                     val result =
                         BusinessTaxEstimator.fromQuarter(
 
+                            year = selectedYear,
                             quarterRevenue = revenue,
                             quarterExpense = expense,
 
                             businessType = businessType,
-                            method = taxMethod
+                            method = appliedMethod,
+                            vatReduced = vatReduced
                         )
 
                     AdsManager.onCalculateClicked(activity)
@@ -307,7 +334,7 @@ fun BusinessQuarterScreen(
                         personalTax = result.personalTax,
 
                         businessType = businessType,
-                        method = taxMethod
+                        method = appliedMethod
                     )
 
                     scope.launch(Dispatchers.IO) {
@@ -339,9 +366,6 @@ fun BusinessQuarterScreen(
                 val revenue = revenueDigits.toLongOrNull() ?: 0
                 val expense = expenseDigits.toLongOrNull() ?: 0
 
-                val vatRate = result.vatRate * 100
-                val pitRate = result.personalRate * 100
-
                 val profit = revenue - expense
 
                 AppCard(
@@ -364,7 +388,7 @@ fun BusinessQuarterScreen(
                         Modifier.padding(vertical = 8.dp)
                     )
 
-                    if (taxMethod == BusinessTaxMethod.PROFIT) {
+                    if (result.method == BusinessTaxMethod.PROFIT) {
 
                         ResultRow(
                             "Lợi nhuận tính thuế",
@@ -378,24 +402,18 @@ fun BusinessQuarterScreen(
                         )
                     }
 
-                    val pitFormula =
-                        if (taxMethod == BusinessTaxMethod.PROFIT)
-                            "(Doanh thu - Chi phí) × $pitRate%"
-                        else
-                            "(Doanh thu năm ước tính - 500tr) × $pitRate%/4 . Doanh thu năm ước tính = Doanh thu quý *4"
-
                     ResultRow(
                         "Thuế GTGT",
                         MoneyFormatter.format(result.vatTax),
                         bold = true,
-                        info = "Thuế GTGT = Doanh thu × $vatRate"
+                        info = result.vatExplanation()
                     )
 
                     ResultRow(
                         "Thuế TNCN",
                         MoneyFormatter.format(result.personalTax),
                         bold = true,
-                        info = "Thuế TNCN = $pitFormula"
+                        info = result.personalTaxExplanation(BusinessTaxEstimator.QUARTERS_PER_YEAR)
                     )
 
                     HorizontalDivider(

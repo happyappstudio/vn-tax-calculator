@@ -1,90 +1,86 @@
 package com.happyappstudio.vntax.core.salary
 
 import com.happyappstudio.vntax.data.local.entity.SalaryMonthlyEntity
-import kotlin.math.max
+
+/** Các khoản giảm trừ chỉ được tính khi cá nhân tự quyết toán. */
+data class SettlementDeductions(
+    val medical: Long = 0,
+    val education: Long = 0,
+    val charity: Long = 0
+)
 
 data class AnnualResult(
-    val totalGross: Long,
-    val totalNonTaxableAllowance: Long,
-    val totalInsurance: Long,
-    val personalDeductionTotal: Long,
-    val dependentDeductionTotal: Long,
-    val taxableIncome: Long,
-    val totalTaxPaid: Long,
-    val annualTax: Long
+    val totalGross: Long = 0,
+    val totalNonTaxableAllowance: Long = 0,
+    val totalInsurance: Long = 0,
+    val personalDeductionTotal: Long = 0,
+    val dependentDeductionTotal: Long = 0,
+    /** Y tế, giáo dục (đã áp mức trần) và từ thiện. */
+    val otherDeductionTotal: Long = 0,
+    val taxableIncome: Long = 0,
+    /** Thuế tạm khấu trừ hằng tháng, tính lại theo quy định hiện hành. */
+    val totalTaxPaid: Long = 0,
+    val annualTax: Long = 0
 )
 
 object AnnualTaxCalculator {
 
+    /** Được miễn nếu số thuế phải nộp thêm sau quyết toán không vượt mức này. */
+    const val EXEMPT_ADDITIONAL_TAX = 50_000L
+
     fun calculateAnnual(
         year: Int,
-        monthlyData: List<SalaryMonthlyEntity>
+        monthlyData: List<SalaryMonthlyEntity>,
+        region: WageRegion = WageRegion.I,
+        deductions: SettlementDeductions = SettlementDeductions()
     ): AnnualResult {
 
-        if (monthlyData.isEmpty()) {
-            return AnnualResult(
-                totalGross = 0,
-                totalNonTaxableAllowance = 0,
-                totalInsurance = 0,
-                personalDeductionTotal = 0,
-                dependentDeductionTotal = 0,
-                taxableIncome = 0,
-                totalTaxPaid = 0,
-                annualTax = 0
+        if (monthlyData.isEmpty()) return AnnualResult()
+
+        // Tính lại từ dữ liệu người dùng nhập, vì số đã lưu có thể theo quy định cũ.
+        val monthlyResults = monthlyData.map {
+            SalaryTaxCalculator.calculate(
+                year = year,
+                month = it.month,
+                grossIncome = it.grossIncome,
+                nonTaxableAllowance = it.nonTaxableAllowance,
+                insuranceMode = it.insuranceMode,
+                customInsuranceBase = it.insuranceBase,
+                dependents = it.dependents,
+                region = region
             )
         }
 
         val totalGross = monthlyData.sumOf { it.grossIncome }
-        val totalInsurance = monthlyData.sumOf { it.insuranceAmount }
-        val totalTaxPaid = monthlyData.sumOf { it.taxAmount }
-        val totalNonTaxableAllowance = monthlyData.sumOf { it.nonTaxableAllowance }
+        val totalInsurance = monthlyResults.sumOf { it.insurance }
 
-        val (personalDeduction, dependentDeduction) =
-            if (year == 2025)
-                11_000_000L to 4_400_000L
-            else
-                15_500_000L to 6_200_000L
-
-        // ===== số tháng có thu nhập =====
-        val monthsWithIncome =
-            monthlyData.count { it.grossIncome > 0 }
-
-        // ===== giảm trừ bản thân =====
-        val hasIncome = monthlyData.any { it.grossIncome > 0 }
-
+        // Bản thân được giảm trừ đủ 12 tháng kể cả khi không làm cả năm.
         val personalDeductionTotal =
-            if (hasIncome) personalDeduction * 12 else 0
+            if (totalGross > 0) SalaryTaxRules.personalDeduction(year) * 12 else 0
 
-        // ===== giảm trừ phụ thuộc theo tháng =====
-        val dependentDeductionTotal =
-            monthlyData.sumOf { it.dependents * dependentDeduction }
+        val dependentDeductionTotal = monthlyResults.sumOf { it.dependentDeduction }
 
-        // ===== thu nhập tính thuế =====
-        val taxableIncome = max(
-            0,
-            totalGross -
-                    totalInsurance -
-                    personalDeductionTotal -
-                    dependentDeductionTotal
-        )
+        val otherDeductionTotal =
+            minOf(deductions.medical, SalaryTaxRules.medicalDeductionCap(year)) +
+                    minOf(deductions.education, SalaryTaxRules.educationDeductionCap(year)) +
+                    deductions.charity
 
-        // ===== tính thuế =====
-        val annualTax =
-            if (taxableIncome == 0L) 0
-            else if (year == 2025)
-                SalaryTaxCalculator.calculate2025Tax(taxableIncome)
-            else
-                SalaryTaxCalculator.calculate2026Tax(taxableIncome)
+        val taxableIncome = (totalGross -
+                totalInsurance -
+                personalDeductionTotal -
+                dependentDeductionTotal -
+                otherDeductionTotal).coerceAtLeast(0)
 
         return AnnualResult(
             totalGross = totalGross,
-            totalNonTaxableAllowance = totalNonTaxableAllowance,
+            totalNonTaxableAllowance = monthlyData.sumOf { it.nonTaxableAllowance },
             totalInsurance = totalInsurance,
             personalDeductionTotal = personalDeductionTotal,
             dependentDeductionTotal = dependentDeductionTotal,
+            otherDeductionTotal = otherDeductionTotal,
             taxableIncome = taxableIncome,
-            totalTaxPaid = totalTaxPaid,
-            annualTax = annualTax
+            totalTaxPaid = monthlyResults.sumOf { it.tax },
+            annualTax = SalaryTaxCalculator.calculateAnnualTax(year, taxableIncome)
         )
     }
 }

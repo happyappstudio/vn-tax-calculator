@@ -1,8 +1,5 @@
 package com.happyappstudio.vntax.ui.settlement
 
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,10 +14,15 @@ import com.happyappstudio.vntax.core.monetization.NativeAdMedium
 import com.happyappstudio.vntax.core.salary.AnnualResult
 import com.happyappstudio.vntax.core.salary.AnnualTaxCalculator
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator
+import com.happyappstudio.vntax.core.salary.SalaryTaxRules
+import com.happyappstudio.vntax.core.salary.SettlementDeductions
+import com.happyappstudio.vntax.core.salary.WageRegion
 import com.happyappstudio.vntax.core.salary.SalaryTaxCalculator.rangeText
 import com.happyappstudio.vntax.core.utils.MoneyFormatter
 import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.data.local.entity.SalaryMonthlyEntity
+import com.happyappstudio.vntax.data.store.SalaryProfileRepository
+import com.happyappstudio.vntax.data.store.SettlementDeductionsRepository
 import com.happyappstudio.vntax.ui.components.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,6 +45,19 @@ fun SettlementScreen(
     var monthlyData by remember { mutableStateOf<List<SalaryMonthlyEntity>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
+    val profileRepo = remember { SalaryProfileRepository(context) }
+    val deductionsRepo = remember { SettlementDeductionsRepository(context) }
+    var region by remember { mutableStateOf(WageRegion.I) }
+    var deductions by remember { mutableStateOf(SettlementDeductions()) }
+
+    fun updateDeductions(value: SettlementDeductions) {
+        val year = selectedYear.toInt()
+        deductions = value
+        coroutineScope.launch {
+            deductionsRepo.save(year, value)
+        }
+    }
+
     var showBreakdown by remember { mutableStateOf(false) }
     var selectedMonthForEdit by remember { mutableStateOf<Int?>(null) }
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -64,15 +79,21 @@ fun SettlementScreen(
         }
 
         monthlyData = data
+        region = profileRepo.loadRegion()
+        deductions = deductionsRepo.load(selectedYear.toInt())
         isLoading = false
     }
 
     // ================= COMPUTE =================
 
-    val annualResult: AnnualResult = remember(selectedYear, monthlyData) {
+    val annualResult: AnnualResult = remember(
+        selectedYear, monthlyData, region, deductions
+    ) {
         AnnualTaxCalculator.calculateAnnual(
-            selectedYear.toInt(),
-            monthlyData
+            year = selectedYear.toInt(),
+            monthlyData = monthlyData,
+            region = region,
+            deductions = deductions
         )
     }
 
@@ -114,14 +135,10 @@ fun SettlementScreen(
     val breakdown = remember(showBreakdown, selectedYear, annualResult.taxableIncome) {
 
         if (!showBreakdown) emptyList()
-        else if (selectedYear == "2025")
-            SalaryTaxCalculator.calculateBreakdown2025(
-                annualResult.taxableIncome
-            )
-        else
-            SalaryTaxCalculator.calculateBreakdown2026(
-                annualResult.taxableIncome
-            )
+        else SalaryTaxCalculator.annualBreakdown(
+            selectedYear.toInt(),
+            annualResult.taxableIncome
+        )
     }
 
     // ================= UI =================
@@ -165,9 +182,9 @@ fun SettlementScreen(
             AppCard {
 
                 ResultRow(
-                    "Tổng thu nhập tính thuế",
+                    "Tổng thu nhập chịu thuế",
                     MoneyFormatter.format(annualResult.totalGross),
-                    info = "Tổng thu nhập cả năm (có tính thuế)"
+                    info = "Tổng lương, thưởng chịu thuế cả năm, chưa trừ các khoản giảm trừ"
                 )
 
                 ResultRow(
@@ -181,20 +198,28 @@ fun SettlementScreen(
                 ResultRow(
                     "Tổng bảo hiểm",
                     MoneyFormatter.format(annualResult.totalInsurance),
-                    info = "Tổng tiền đóng bảo hiểm cả năm = 10.5% * Tổng thu nhập tính thuế cả năm (Gồm 8.5% BH Xã hội (hưu trí, tử tuất), 1% BH Y Tế, 1% BH Thất nghiệp)"
+                    info = "Tổng BHXH 8%, BHYT 1,5% và BHTN 1% của các tháng đã nhập, tính trên mức lương đóng BH và không vượt mức trần"
                 )
 
                 ResultRow(
                     "Giảm trừ bản thân",
                     MoneyFormatter.format(annualResult.personalDeductionTotal),
-                    info = "Tổng giảm trừ bản thân cả năm - cố định do nhà nước quy định"
+                    info = "${MoneyFormatter.format(SalaryTaxRules.personalDeduction(selectedYear.toInt()))}đ × 12 tháng, được tính đủ kể cả khi không làm việc cả năm"
                 )
 
                 ResultRow(
                     "Giảm trừ phụ thuộc",
                     MoneyFormatter.format(annualResult.dependentDeductionTotal),
-                    info = "Tổng giảm phụ thuộc cả năm - Số tiền cố định do nhà nước quy đinh/mỗi người phụ thuộc"
+                    info = "${MoneyFormatter.format(SalaryTaxRules.dependentDeduction(selectedYear.toInt()))}đ/tháng cho mỗi người phụ thuộc"
                 )
+
+                if (annualResult.otherDeductionTotal > 0) {
+                    ResultRow(
+                        "Giảm trừ khác",
+                        MoneyFormatter.format(annualResult.otherDeductionTotal),
+                        info = "Y tế, giáo dục (đã áp mức tối đa) và từ thiện"
+                    )
+                }
 
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
@@ -202,14 +227,14 @@ fun SettlementScreen(
                     "Thu nhập tính thuế năm",
                     MoneyFormatter.format(annualResult.taxableIncome),
                     bold = true,
-                    info = "Tổng thu nhập tính thuế = Tổng thu nhập - Tổng bảo hiểm - Tổng giảm trừ bản thân - Tổng giảm trừ phụ thuộc"
+                    info = "Tổng thu nhập tính thuế = Tổng thu nhập - Tổng bảo hiểm - Tổng giảm trừ bản thân - Tổng giảm trừ phụ thuộc - Giảm trừ khác"
                 )
 
                 ResultRow(
                     "Thuế TNCN theo năm",
                     MoneyFormatter.format(annualResult.annualTax),
                     bold = true,
-                    info = "Thuế TNCN = Thuế lũy tiến tính trên khoản Thu nhập tính thuế"
+                    info = "Thuế lũy tiến theo biểu thuế năm, tính trên khoản Thu nhập tính thuế"
                 )
 
                 if (annualResult.annualTax > 0) {
@@ -276,9 +301,9 @@ fun SettlementScreen(
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
                 ResultRow(
-                    "Tổng thuế đã nộp",
+                    "Thuế đã tạm khấu trừ",
                     MoneyFormatter.format(annualResult.totalTaxPaid),
-                    info = "Tổng thuế đã nộp cả năm = Tổng các tiền thuế đã nộp theo từng tháng"
+                    info = "Tổng thuế của từng tháng do app tính. Hãy đối chiếu với chứng từ khấu trừ thuế của công ty"
                 )
 
                 when {
@@ -296,7 +321,10 @@ fun SettlementScreen(
                         MoneyFormatter.format(-difference),
                         bold = true,
                         highlight = true,
-                        info = "Số tiền phải nộp thêm = Tổng thuế cả năm - Tổng thuế đã nộp"
+                        info = "Số tiền phải nộp thêm = Tổng thuế cả năm - Thuế đã tạm khấu trừ" +
+                                if (-difference <= AnnualTaxCalculator.EXEMPT_ADDITIONAL_TAX)
+                                    ". Từ 50.000đ trở xuống được miễn"
+                                else ""
                     )
 
                     else -> ResultRow(
@@ -306,6 +334,44 @@ fun SettlementScreen(
                         info = "Đã quyết toán đủ: Tổng thuế cả năm = Tổng thuế đã nộp"
                     )
                 }
+            }
+
+            // ===== OTHER DEDUCTIONS =====
+
+            AppCard {
+
+                Text(
+                    "Giảm trừ khác khi tự quyết toán",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                if (SalaryTaxRules.medicalDeductionCap(selectedYear.toInt()) > 0) {
+
+                    DeductionField(
+                        label = "Y tế (tối đa 23 triệu/năm)",
+                        value = deductions.medical,
+                        onChange = { updateDeductions(deductions.copy(medical = it)) }
+                    )
+
+                    DeductionField(
+                        label = "Giáo dục (tối đa 24 triệu/năm)",
+                        value = deductions.education,
+                        onChange = { updateDeductions(deductions.copy(education = it)) }
+                    )
+                }
+
+                DeductionField(
+                    label = "Từ thiện, nhân đạo",
+                    value = deductions.charity,
+                    onChange = { updateDeductions(deductions.copy(charity = it)) }
+                )
+
+                Text(
+                    "Cần có hóa đơn, chứng từ hợp lệ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // ===== WARNING =====
@@ -349,34 +415,7 @@ fun SettlementScreen(
             Spacer(Modifier.height(16.dp))
 
             //===== LINK THAM KHẢO ======
-            Text(
-                text = "Xem luật thuế 2026 - Thuế TNCN",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
-
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/01/luat109-2025.pdf")
-                    )
-
-                    context.startActivity(intent)
-
-                }
-            )
-            Text(
-                text = "Xem luật thuế 2026 - Thuế GTGT",
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
-
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/8/93-vbhn-vpqh1.pdf")
-                    )
-
-                    context.startActivity(intent)
-
-                }
-            )
+            LegalLinks(LegalSources.SALARY)
         }
     }
 
@@ -412,4 +451,18 @@ fun SettlementScreen(
             }
         }
     }
+}
+
+@Composable
+private fun DeductionField(
+    label: String,
+    value: Long,
+    onChange: (Long) -> Unit
+) {
+    AppTextField(
+        value = if (value == 0L) "" else value.toString(),
+        onValueChange = { onChange(it.toLongOrNull() ?: 0) },
+        label = label,
+        isCurrency = true
+    )
 }

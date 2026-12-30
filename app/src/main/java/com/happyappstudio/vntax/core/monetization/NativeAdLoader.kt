@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.core.monetization
 
+import com.happyappstudio.vntax.BuildConfig
 import android.content.Context
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -14,8 +15,7 @@ object NativeAdLoader {
 
         val loader = AdLoader.Builder(
             context,
-            //"ca-app-pub-3940256099942544/2247696110"//Test unit
-            "ca-app-pub-8782602656272694/2234768014"
+            BuildConfig.ADMOB_NATIVE_ID
         )
             .forNativeAd {
                 onAdLoaded(it)

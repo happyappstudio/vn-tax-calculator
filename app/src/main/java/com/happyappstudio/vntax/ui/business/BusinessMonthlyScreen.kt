@@ -2,7 +2,6 @@ package com.happyappstudio.vntax.ui.business
 
 import android.app.Activity
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +22,9 @@ import com.happyappstudio.vntax.data.local.AppDatabase
 import com.happyappstudio.vntax.data.local.entity.BusinessMonthlyEntity
 import com.happyappstudio.vntax.data.remote.FirestoreSync
 import com.happyappstudio.vntax.data.store.BusinessSettingsRepository
+import com.happyappstudio.vntax.ui.business.utils.businessTaxNote
+import com.happyappstudio.vntax.ui.business.utils.personalTaxExplanation
+import com.happyappstudio.vntax.ui.business.utils.vatExplanation
 import com.happyappstudio.vntax.ui.components.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -58,6 +60,8 @@ fun BusinessMonthlyScreen(
     var businessType by remember { mutableStateOf(BusinessType.TRADE) }
     var taxMethod by remember { mutableStateOf(BusinessTaxMethod.REVENUE) }
 
+    var vatReduced by remember { mutableStateOf(false) }
+
     var taxResult by remember { mutableStateOf<BusinessTaxResult?>(null) }
 
     LaunchedEffect(Unit) {
@@ -71,12 +75,8 @@ fun BusinessMonthlyScreen(
             else
                 BusinessTaxMethod.REVENUE
 
-        businessType =
-            try {
-                BusinessType.valueOf(savedType)
-            } catch (e: Exception) {
-                BusinessType.TRADE
-            }
+        businessType = BusinessType.fromName(savedType)
+        vatReduced = settingsRepo.loadVatReduced()
     }
     // ===== SYNC DB -> UI =====
     val scope = rememberCoroutineScope()
@@ -136,7 +136,7 @@ fun BusinessMonthlyScreen(
                     AppDropdown(
                         label = "Năm",
                         value = selectedYear.toString(),
-                        options = (currentYear - 1..currentYear + 1)
+                        options = (maxOf(currentYear - 1, BusinessTaxRules.FIRST_SUPPORTED_YEAR)..currentYear + 1)
                             .map { it.toString() },
                         onSelected = {
                             selectedYear = it.toInt()
@@ -225,24 +225,39 @@ fun BusinessMonthlyScreen(
                     }
                 }
             )
+            // ===== VAT REDUCTION =====
+            if (BusinessTaxRules.canReduceVat(selectedYear, businessType)) {
+                VatReductionSwitch(
+                    checked = vatReduced,
+                    onCheckedChange = {
+                        vatReduced = it
+                        taxResult = null
+                        scope.launch { settingsRepo.saveVatReduced(it) }
+                    }
+                )
+            }
+
             // ===== TAX METHOD =====
-            val monthlyRevenue =
-                (revenueDigits.toLongOrNull() ?: 0)
+            // Mốc doanh thu tính theo năm nên quy đổi doanh thu tháng ra cả năm.
+            val estimatedAnnualRevenue =
+                (revenueDigits.toLongOrNull() ?: 0) * BusinessTaxEstimator.MONTHS_PER_YEAR
+
+            val allowedMethods = BusinessTaxRules.allowedMethods(
+                selectedYear,
+                estimatedAnnualRevenue,
+                businessType
+            )
+
+            val appliedMethod =
+                if (taxMethod in allowedMethods) taxMethod
+                else allowedMethods.first()
 
             AppDropdown(
                 label = "Phương pháp tính thuế",
-                value = taxMethod.label,
-                options = BusinessTaxMethod.entries.map { it.label },
+                value = appliedMethod.label,
+                options = allowedMethods.map { it.label },
+                enabled = allowedMethods.size > 1,
                 onSelected = { selected ->
-
-                    if (monthlyRevenue > 3_000_000_000L) {
-                        Toast.makeText(
-                            context,
-                            "Doanh thu > 3 tỷ theo luật chỉ được tính theo doanh thu",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        return@AppDropdown
-                    }
 
                     taxMethod =
                         BusinessTaxMethod.entries.first {
@@ -252,15 +267,23 @@ fun BusinessMonthlyScreen(
                     taxResult = null
 
                     scope.launch {
-                        settingsRepo.saveTaxMethod(
-                            if (taxMethod == BusinessTaxMethod.PROFIT)
-                                "PROFIT"
-                            else
-                                "REVENUE"
-                        )
+                        settingsRepo.saveTaxMethod(taxMethod.name)
                     }
                 }
             )
+
+            businessTaxNote(
+                selectedYear,
+                estimatedAnnualRevenue,
+                businessType,
+                appliedMethod
+            )?.let {
+                Text(
+                    text = "Ước tính cả năm: ${MoneyFormatter.format(estimatedAnnualRevenue)}. $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             // ===== BUTTON =====
 
@@ -281,10 +304,12 @@ fun BusinessMonthlyScreen(
                     val result =
                         BusinessTaxEstimator.fromMonth(
 
+                            year = selectedYear,
                             monthlyRevenue = revenue,
                             monthlyExpense = expense,
                             businessType = businessType,
-                            method = taxMethod
+                            method = appliedMethod,
+                            vatReduced = vatReduced
                         )
 
                     taxResult = result
@@ -295,7 +320,7 @@ fun BusinessMonthlyScreen(
                         revenue = revenue,
                         expense = expense,
                         businessType = businessType,
-                        taxMethod = taxMethod
+                        taxMethod = appliedMethod
                     )
 
                     scope.launch(Dispatchers.IO) {
@@ -328,9 +353,6 @@ fun BusinessMonthlyScreen(
                 val revenue = revenueDigits.toLongOrNull() ?: 0
                 val expense = expenseDigits.toLongOrNull() ?: 0
 
-                val vatRate = result.vatRate * 100
-                val pitRate = result.personalRate * 100
-
                 val profit = revenue - expense
 
                 AppCard(
@@ -353,7 +375,7 @@ fun BusinessMonthlyScreen(
                         Modifier.padding(vertical = 8.dp)
                     )
 
-                    if (taxMethod == BusinessTaxMethod.PROFIT) {
+                    if (result.method == BusinessTaxMethod.PROFIT) {
 
                         ResultRow(
                             "Lợi nhuận trước thuế",
@@ -367,24 +389,18 @@ fun BusinessMonthlyScreen(
                         )
                     }
 
-                    val pitFormula =
-                        if (taxMethod == BusinessTaxMethod.PROFIT)
-                            "(Doanh thu - Chi phí) × $pitRate%"
-                        else
-                            "(Doanh thu năm ước tính - 500tr) × $pitRate%/12. Doanh thu năm ước tính = Doanh thu tháng * 12"
-
                     ResultRow(
                         "Thuế GTGT",
                         MoneyFormatter.format(result.vatTax),
                         bold = true,
-                        info = "Thuế GTGT = Doanh thu × $vatRate% với ngành bạn đã chọn"
+                        info = result.vatExplanation()
                     )
 
                     ResultRow(
                         "Thuế TNCN",
                         MoneyFormatter.format(result.personalTax),
                         bold = true,
-                        info = "Thuế TNCN = $pitFormula"
+                        info = result.personalTaxExplanation(BusinessTaxEstimator.MONTHS_PER_YEAR)
                     )
 
                     HorizontalDivider(

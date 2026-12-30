@@ -23,6 +23,9 @@ android {
 
     buildTypes {
         release {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-8782602656272694~7025369779"
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-8782602656272694/2762361569\"")
+            buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-8782602656272694/2234768014\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -31,6 +34,10 @@ android {
             )
         }
         debug {
+            // ID thử nghiệm chính thức của AdMob, không dùng ID thật khi phát triển.
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+            buildConfigField("String", "ADMOB_NATIVE_ID", "\"ca-app-pub-3940256099942544/2247696110\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -47,6 +54,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

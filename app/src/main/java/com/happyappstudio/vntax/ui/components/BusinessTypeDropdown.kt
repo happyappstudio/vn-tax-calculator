@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.happyappstudio.vntax.core.business.BusinessType
+import com.happyappstudio.vntax.ui.business.utils.formatRate
 
 @Composable
 fun BusinessTypeDropdown(
@@ -44,7 +45,7 @@ fun BusinessTypeDropdown(
                 )
 
                 Text(
-                    text = "GTGT ${selected.vatRate * 100}% • TNCN ${selected.personalRate * 100}%",
+                    text = "GTGT ${formatRate(selected.vatRateBps)} • TNCN ${formatRate(selected.personalRateBps)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -56,7 +57,7 @@ fun BusinessTypeDropdown(
             onDismissRequest = { expanded = false }
         ) {
 
-            BusinessType.values().forEach { type ->
+            BusinessType.entries.forEach { type ->
 
                 DropdownMenuItem(
 
@@ -67,7 +68,7 @@ fun BusinessTypeDropdown(
                             Text(type.label)
 
                             Text(
-                                "GTGT ${type.vatRate * 100}% • TNCN ${type.personalRate * 100}%",
+                                "GTGT ${formatRate(type.vatRateBps)} • TNCN ${formatRate(type.personalRateBps)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
