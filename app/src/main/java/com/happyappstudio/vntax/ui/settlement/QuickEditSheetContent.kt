@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.settlement
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -117,7 +118,7 @@ fun QuickEditSheetContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Text("Lương tháng $month/$year", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("Lương tháng $month/$year", fontSize = TextSize.Title, fontWeight = FontWeight.SemiBold)
 
         SalaryInputFields(
             year = year,

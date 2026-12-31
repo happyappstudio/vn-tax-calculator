@@ -5,7 +5,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -52,7 +51,9 @@ fun NativeAdMedium() {
                 populateNativeMedium(ctx, adView, container, ad)
 
                 adView
-            }
+            },
+            // Quảng cáo có thể được dùng lại ở màn hình sau, chỉ hủy khung hiển thị.
+            onRelease = { it.destroy() }
         )
     }
 }
@@ -92,21 +93,20 @@ fun populateNativeMedium(
 
     val adLabel = TextView(context).apply {
         text = "Quảng cáo"
-        textSize = 10f
+        textSize = 12f
         setTypeface(null, Typeface.BOLD)
-        setTextColor(Color.GRAY)
+        setTextColor(AD_TEXT_SECONDARY)
     }
 
     val headline = TextView(context).apply {
         text = ad.headline
-        textSize = 14f
+        setTextColor(AD_TEXT_PRIMARY)
+        textSize = 16f
         setTypeface(null, Typeface.BOLD)
         maxLines = 1
     }
 
-    val cta = Button(context).apply {
-        text = ad.callToAction ?: "Xem thêm"
-    }
+    val cta = adButton(context, ad)
 
     textColumn.addView(adLabel)
     textColumn.addView(headline)
@@ -118,7 +118,8 @@ fun populateNativeMedium(
     // BODY
     val body = TextView(context).apply {
         text = ad.body
-        textSize = 13f
+        textSize = 14f
+        setTextColor(AD_TEXT_SECONDARY)
         maxLines = 2
         setPadding(0,8,0,8)
     }

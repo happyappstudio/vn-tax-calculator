@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.components
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,8 +51,8 @@ fun DisclaimerScreen(
                                 "Kết quả tính thuế chỉ để tham khảo và có thể chưa phản ánh đầy đủ quy định mới " +
                                 "nhất. Mức thuế được rà soát gần nhất ngày ${LegalSources.REVIEWED_ON}.\n\n" +
                                 "Hãy kiểm tra lại tại nguồn chính thức hoặc hỏi cơ quan thuế khi cần.",
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp
+                    fontSize = TextSize.Body,
+                    lineHeight = 24.sp
                 )
             }
 

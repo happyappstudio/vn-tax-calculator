@@ -11,7 +11,7 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.happyappstudio.vntax.BuildConfig
 
-/** Tải sẵn một quảng cáo native dùng chung cho mọi màn hình. Chỉ gọi từ luồng chính. */
+/** Tải sẵn quảng cáo native dùng chung cho mọi màn hình. Chỉ gọi từ luồng chính. */
 object NativeAdPool {
 
     private const val TAG = "NativeAdPool"
@@ -20,28 +20,26 @@ object NativeAdPool {
     private const val MAX_AGE = 55 * 60_000L
 
     private val backoff = AdBackoff()
-    private var ready: NativeAd? = null
-    private var loadedAt = 0L
+    private val shelf = AdShelf<NativeAd>(MAX_AGE) { it.destroy() }
     private var isLoading = false
 
-    fun take(activity: Activity): NativeAd? {
-
-        if (SystemClock.elapsedRealtime() - loadedAt > MAX_AGE) {
-            ready?.destroy()
-            ready = null
-        }
-
-        val ad = ready
-        ready = null
+    fun take(activity: Activity): AdShelf.Entry<NativeAd>? {
+        val entry = shelf.take(SystemClock.elapsedRealtime())
         preload(activity)
-        return ad
+        return entry
+    }
+
+    /** Màn hình đã đóng: giữ quảng cáo lại cho màn hình sau. */
+    fun giveBack(entry: AdShelf.Entry<NativeAd>) {
+        if (PremiumState.isPremium.value) entry.ad.destroy()
+        else shelf.giveBack(entry, SystemClock.elapsedRealtime())
     }
 
     fun preload(activity: Activity) {
 
         val now = SystemClock.elapsedRealtime()
 
-        if (!AdsManager.isReady || ready != null || isLoading ||
+        if (!AdsManager.isReady || shelf.hasFresh || isLoading ||
             PremiumState.isPremium.value || !backoff.canRequest(now)
         ) return
 
@@ -51,8 +49,7 @@ object NativeAdPool {
             .forNativeAd {
                 isLoading = false
                 backoff.onLoaded()
-                loadedAt = SystemClock.elapsedRealtime()
-                ready = it
+                shelf.put(it, SystemClock.elapsedRealtime())
                 Log.d(TAG, "Native loaded")
             }
             .withAdListener(object : AdListener() {

@@ -17,7 +17,10 @@ private val LightColorScheme = lightColorScheme(
 
     onSurfaceVariant = TextSecondary,
 
-    outlineVariant = Divider
+    outline = Outline,
+    outlineVariant = Divider,
+
+    surfaceContainerHighest = Divider
 )
 
 @Composable
@@ -26,7 +29,7 @@ fun VNTaxTheme(
 ) {
     MaterialTheme(
         colorScheme = LightColorScheme,
-        typography = Typography(),
+        typography = AppTypography,
         content = content
     )
 }

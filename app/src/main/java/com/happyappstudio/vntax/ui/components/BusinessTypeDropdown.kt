@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.components
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -53,7 +54,7 @@ fun BusinessTypeDropdown(
                             Column(Modifier.padding(vertical = 6.dp)) {
                                 Text(
                                     type.label,
-                                    fontSize = 15.sp,
+                                    fontSize = TextSize.Body,
                                     fontWeight = if (type == selected) FontWeight.SemiBold
                                     else FontWeight.Normal
                                 )

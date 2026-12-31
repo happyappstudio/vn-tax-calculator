@@ -7,7 +7,6 @@ import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,7 +53,9 @@ fun NativeAdSmall() {
                 populateNativeSmall(ctx, adView, root, ad)
 
                 adView
-            }
+            },
+            // Quảng cáo có thể được dùng lại ở màn hình sau, chỉ hủy khung hiển thị.
+            onRelease = { it.destroy() }
         )
     }
 }
@@ -93,18 +94,19 @@ fun populateNativeSmall(
 
         text = "Quảng cáo"
 
-        textSize = 10f
+        textSize = 12f
 
         setTypeface(null, Typeface.BOLD)
 
-        setTextColor(Color.GRAY)
+        setTextColor(AD_TEXT_SECONDARY)
     }
 
     val headline = TextView(context).apply {
 
         text = ad.headline
+        setTextColor(AD_TEXT_PRIMARY)
 
-        textSize = 14f
+        textSize = 16f
 
         setTypeface(null, Typeface.BOLD)
 
@@ -117,16 +119,20 @@ fun populateNativeSmall(
 
         text = ad.body
 
-        textSize = 12f
+        textSize = 14f
+
+        setTextColor(AD_TEXT_SECONDARY)
 
         maxLines = 1
 
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    val cta = Button(context).apply {
-
-        text = ad.callToAction ?: "Xem thêm"
+    val cta = adButton(context, ad).apply {
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(context, 6) }
     }
 
     textContainer.addView(adLabel)

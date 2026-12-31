@@ -18,22 +18,22 @@ internal fun rememberNativeAd(): NativeAd? {
 
     if (isPremium || activity == null) return null
 
-    var ad by remember { mutableStateOf<NativeAd?>(null) }
+    var entry by remember { mutableStateOf<AdShelf.Entry<NativeAd>?>(null) }
 
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // NativeAdPool tự giãn thời gian giữa các lần gọi AdMob.
-            while (ad == null) {
-                ad = NativeAdPool.take(activity)
-                if (ad == null) delay(1_000)
+            while (entry == null) {
+                entry = NativeAdPool.take(activity)
+                if (entry == null) delay(1_000)
             }
         }
     }
 
-    DisposableEffect(ad) {
-        val shown = ad
-        onDispose { shown?.destroy() }
+    DisposableEffect(entry) {
+        val shown = entry
+        onDispose { shown?.let(NativeAdPool::giveBack) }
     }
 
-    return ad
+    return entry?.ad
 }

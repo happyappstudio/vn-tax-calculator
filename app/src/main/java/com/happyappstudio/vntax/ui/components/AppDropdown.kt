@@ -39,12 +39,7 @@ fun AppDropdown(
         modifier = modifier.alpha(if (enabled) 1f else 0.6f)
     ) {
 
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        FieldLabel(label)
 
         Spacer(Modifier.height(6.dp))
 
@@ -79,7 +74,7 @@ fun AppDropdown(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
 
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline
                 )
             )
 

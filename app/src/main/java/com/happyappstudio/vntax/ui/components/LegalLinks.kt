@@ -1,5 +1,8 @@
 package com.happyappstudio.vntax.ui.components
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -52,11 +55,12 @@ fun LegalLinks(sources: List<LegalSource>) {
         Text(
             text = source.title,
             color = MaterialTheme.colorScheme.primary,
-            fontSize = 15.sp,
+            fontSize = TextSize.Body,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { uriHandler.openUri(source.url) }
-                .padding(vertical = 6.dp)
+                .heightIn(min = 48.dp)
+                .wrapContentHeight()
         )
     }
 }

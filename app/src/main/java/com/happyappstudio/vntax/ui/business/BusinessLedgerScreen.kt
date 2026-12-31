@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.business
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -371,7 +372,7 @@ private fun LedgerEntrySheet(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, fontSize = TextSize.Title, fontWeight = FontWeight.SemiBold)
 
         MoneyField(
             label = "Doanh thu",

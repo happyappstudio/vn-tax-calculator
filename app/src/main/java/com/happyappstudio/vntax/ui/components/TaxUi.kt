@@ -1,5 +1,8 @@
 package com.happyappstudio.vntax.ui.components
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextOverflow
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -69,7 +72,7 @@ fun SectionCard(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Column {
-                Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(title, fontSize = TextSize.CardTitle, fontWeight = FontWeight.SemiBold)
                 if (subtitle != null) Hint(subtitle)
             }
             content()
@@ -82,8 +85,8 @@ fun Hint(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = TextSize.Hint,
+        lineHeight = TextSize.HintLine,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
@@ -104,16 +107,16 @@ fun ResultHero(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text(label, color = Color.White, fontSize = 15.sp)
+        Text(label, color = Color.White, fontSize = TextSize.Body)
         Text(
             MoneyFormatter.dong(amount),
             color = Color.White,
-            fontSize = 28.sp,
-            lineHeight = 34.sp,
+            fontSize = 32.sp,
+            lineHeight = 38.sp,
             fontWeight = FontWeight.Bold
         )
         if (caption != null) {
-            Text(caption, color = Color.White, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(caption, color = Color.White, fontSize = TextSize.Hint, lineHeight = TextSize.HintLine)
         }
     }
 }
@@ -135,12 +138,12 @@ fun BreakdownRow(
             Text(
                 label,
                 modifier = Modifier.weight(1f),
-                fontSize = 15.sp,
+                fontSize = TextSize.Body,
                 fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal
             )
             Text(
                 value,
-                fontSize = 15.sp,
+                fontSize = TextSize.Body,
                 textAlign = TextAlign.End,
                 fontWeight = if (strong) FontWeight.Bold else FontWeight.Medium,
                 color = valueColor
@@ -179,7 +182,7 @@ fun NoticeCard(text: String, warning: Boolean = false) {
             tint = if (warning) WarningAmber else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp)
         )
-        Text(text, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(text, fontSize = TextSize.Hint, lineHeight = TextSize.HintLine)
     }
 }
 
@@ -229,7 +232,7 @@ fun <T> ChoiceGroup(
                 Column(Modifier.weight(1f)) {
                     Text(
                         choice.title,
-                        fontSize = 15.sp,
+                        fontSize = TextSize.Body,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                     )
                     if (choice.description != null) Hint(choice.description)
@@ -243,7 +246,7 @@ fun <T> ChoiceGroup(
 fun FieldLabel(text: String) {
     Text(
         text,
-        fontSize = 14.sp,
+        fontSize = TextSize.Body,
         fontWeight = FontWeight.Medium,
         color = MaterialTheme.colorScheme.onSurface
     )
@@ -269,7 +272,7 @@ fun <T> SegmentedChoice(
                     activeBorderColor = MaterialTheme.colorScheme.primary
                 )
             ) {
-                Text(title, fontSize = 14.sp, maxLines = 1)
+                Text(title, fontSize = TextSize.Hint, maxLines = 1)
             }
         }
     }
@@ -312,23 +315,31 @@ fun PeriodTile(
     onClick: () -> Unit
 ) {
     val filled = amount != null
+    val shape = RoundedCornerShape(12.dp)
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(shape)
             .background(
                 if (filled) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                else MaterialTheme.colorScheme.background
+                else MaterialTheme.colorScheme.surface
+            )
+            .border(
+                1.dp,
+                if (filled) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                else MaterialTheme.colorScheme.outlineVariant,
+                shape
             )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(title, fontSize = TextSize.Body, fontWeight = FontWeight.SemiBold)
         Text(
             if (amount != null) MoneyFormatter.readable(amount).removeSuffix(" đồng") else "+ Nhập",
-            fontSize = 13.sp,
+            fontSize = TextSize.Hint,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = if (filled) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.primary
         )

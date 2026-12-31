@@ -57,7 +57,7 @@ fun AppNumberPicker(
                 .widthIn(min = 36.dp)
                 .padding(horizontal = 6.dp),
             textAlign = TextAlign.Center,
-            fontSize = 16.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold
         )
 

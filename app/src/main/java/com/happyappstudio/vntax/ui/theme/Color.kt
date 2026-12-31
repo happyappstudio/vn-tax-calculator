@@ -19,6 +19,9 @@ val TextSecondary = Color(0xFF475569)
 // Divider
 val Divider = Color(0xFFE5E7EB)
 
+// Viền ô nhập
+val Outline = Color(0xFF7C8BA1)
+
 // Trạng thái
 val SuccessGreen = Color(0xFF15803D)
 val WarningAmber = Color(0xFFB45309)

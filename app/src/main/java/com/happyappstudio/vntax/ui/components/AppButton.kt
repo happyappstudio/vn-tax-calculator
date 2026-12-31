@@ -1,5 +1,7 @@
 package com.happyappstudio.vntax.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +23,7 @@ import androidx.compose.ui.unit.sp
 
 private val ButtonHeight = 52.dp
 private val ButtonRadius = 16.dp
-private val ButtonTextSize = 15.sp
+private val ButtonTextSize = 17.sp
 
 @Composable
 fun AppButton(
@@ -37,13 +39,13 @@ fun AppButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .height(ButtonHeight),
+            .heightIn(min = ButtonHeight),
         shape = RoundedCornerShape(ButtonRadius),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 2.dp,
             pressedElevation = 4.dp
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     ) {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,6 +62,7 @@ fun AppButton(
             Text(
                 text = text,
                 fontSize = ButtonTextSize,
+                textAlign = TextAlign.Center,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -78,13 +81,13 @@ fun AppOutlinedButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .height(ButtonHeight),
+            .heightIn(min = ButtonHeight),
         shape = RoundedCornerShape(ButtonRadius),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     ) {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,6 +104,7 @@ fun AppOutlinedButton(
             Text(
                 text = text,
                 fontSize = ButtonTextSize,
+                textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -122,7 +126,7 @@ fun AppTextButton(
 
         Text(
             text = text,
-            fontSize = 14.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Medium
         )
     }

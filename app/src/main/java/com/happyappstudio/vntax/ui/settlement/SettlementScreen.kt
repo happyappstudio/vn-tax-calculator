@@ -136,7 +136,7 @@ fun SettlementScreen(
 
                 if (template != null && missing.isNotEmpty()) {
                     AppOutlinedButton(
-                        text = "Dùng lương tháng ${template.month} cho ${missing.size} tháng còn trống",
+                        text = "Điền ${missing.size} tháng trống như tháng ${template.month}",
                         onClick = { confirmFill = true }
                     )
                 }

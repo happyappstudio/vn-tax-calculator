@@ -56,7 +56,7 @@ fun HomeScreen(
             HomeCard(
                 icon = Icons.Outlined.Payments,
                 title = "Thuế lương hằng tháng",
-                description = "Lương gross trừ gì, thực nhận bao nhiêu",
+                description = "Đổi lương gross ra thực nhận",
                 onClick = onNavigateSalary
             )
 
@@ -131,13 +131,14 @@ private fun HomeHeader(onUpgradeClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 "Tính Thuế Việt Nam",
-                fontSize = 26.sp,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             Text(
                 "Bạn muốn tính thuế nào?",
-                fontSize = 15.sp,
+                fontSize = 17.sp,
                 color = Color.White
             )
         }
@@ -154,7 +155,7 @@ private fun HomeHeader(onUpgradeClick: () -> Unit) {
 
 @Composable
 private fun HomeSectionTitle(text: String) {
-    Text(text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -188,7 +189,7 @@ private fun HomeCard(
         }
 
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Hint(description)
         }
 

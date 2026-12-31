@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.components
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,12 +34,7 @@ fun AppTextField(
 
     Column(modifier = modifier.fillMaxWidth()) {
 
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        FieldLabel(label)
 
         Spacer(Modifier.height(6.dp))
 
@@ -78,6 +74,7 @@ fun AppTextField(
                     { Icon(trailingIcon, contentDescription = null) }
                 } else null,
 
+            suffix = if (isCurrency) { { Text("đ") } } else null,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (isCurrency) KeyboardType.Number else keyboardType
             ),
@@ -95,7 +92,7 @@ fun AppTextField(
 
             Text(
                 text = error,
-                fontSize = 12.sp,
+                fontSize = TextSize.Hint,
                 color = MaterialTheme.colorScheme.error
             )
         }

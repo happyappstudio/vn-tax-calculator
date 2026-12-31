@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.components
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -89,7 +90,7 @@ fun AppScreenScaffold(
                     Text(
                         text = title,
                         color = Color.White,
-                        fontSize = 20.sp,
+                        fontSize = TextSize.Title,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

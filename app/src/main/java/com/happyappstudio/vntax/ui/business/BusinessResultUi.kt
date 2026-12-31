@@ -1,5 +1,6 @@
 package com.happyappstudio.vntax.ui.business
 
+import com.happyappstudio.vntax.ui.theme.TextSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -130,8 +131,9 @@ fun FilingSchedule(
                         "Hạn nộp: ${formatDate(period.dueDate)}" +
                                 if (BusinessFilingCalculator.isDayOff(period.dueDate))
                                     " (ngày nghỉ, lùi sang ngày làm việc kế tiếp)" else "",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
+                        fontSize = TextSize.Hint,
+                        lineHeight = TextSize.HintLine,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
