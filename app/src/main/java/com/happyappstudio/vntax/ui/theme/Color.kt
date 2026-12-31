@@ -22,6 +22,9 @@ val Divider = Color(0xFFE5E7EB)
 // Viền ô nhập
 val Outline = Color(0xFF7C8BA1)
 
+// Nút mua gói bỏ quảng cáo
+val PremiumGold = Color(0xFFFBBF24)
+
 // Trạng thái
 val SuccessGreen = Color(0xFF15803D)
 val WarningAmber = Color(0xFFB45309)

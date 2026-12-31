@@ -52,7 +52,7 @@ fun NativeAdMedium() {
 
                 adView
             },
-            // Quảng cáo có thể được dùng lại ở màn hình sau, chỉ hủy khung hiển thị.
+            // NativeAdPool quyết định giữ hay hủy quảng cáo, ở đây chỉ hủy khung hiển thị.
             onRelease = { it.destroy() }
         )
     }

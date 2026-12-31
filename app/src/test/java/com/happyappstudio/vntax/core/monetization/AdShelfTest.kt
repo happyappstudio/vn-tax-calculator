@@ -10,7 +10,7 @@ class AdShelfTest {
     private val shelf = AdShelf<String>(maxAge = 100) { destroyed += it }
 
     @Test
-    fun reusesAdFromPreviousScreenWhenNoNewAd() {
+    fun reusesUnseenAdWhenNoNewAd() {
         shelf.put("A", 0)
         val a = shelf.take(1)!!
         assertNull(shelf.take(2))
@@ -22,7 +22,17 @@ class AdShelfTest {
     }
 
     @Test
-    fun prefersNewAdAndKeepsOnlyLatestUsedAd() {
+    fun neverShowsSeenAdAgain() {
+        shelf.put("A", 0).isSeen = true
+
+        shelf.giveBack(shelf.take(1)!!, 2)
+
+        assertEquals(listOf("A"), destroyed)
+        assertNull(shelf.take(3))
+    }
+
+    @Test
+    fun prefersNewAdAndKeepsOnlyLatestUnseenAd() {
         shelf.put("A", 0)
         val a = shelf.take(1)!!
         shelf.put("B", 2)

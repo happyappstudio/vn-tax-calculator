@@ -1,5 +1,11 @@
 package com.happyappstudio.vntax.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.filled.WorkspacePremium
+import com.happyappstudio.vntax.ui.theme.TextSize
+import com.happyappstudio.vntax.ui.theme.PremiumGold
+import com.happyappstudio.vntax.core.monetization.PremiumState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,37 +125,58 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(onUpgradeClick: () -> Unit) {
 
-    Row(
+    val isPremium by PremiumState.isPremium.collectAsState()
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
             .background(MaterialTheme.colorScheme.primary)
-            .padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 24.dp),
-        verticalAlignment = Alignment.Top
+            .padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)
     ) {
 
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Tính Thuế Việt Nam",
-                fontSize = 28.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+        Text(
+            "Tính Thuế Việt Nam",
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+
+        Row(
+            modifier = Modifier.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Text(
                 "Bạn muốn tính thuế nào?",
+                modifier = Modifier.weight(1f),
                 fontSize = 17.sp,
                 color = Color.White
             )
+            if (!isPremium) RemoveAdsButton(onUpgradeClick)
         }
+    }
+}
 
-        IconButton(onClick = onUpgradeClick) {
-            Icon(
-                Icons.Outlined.WorkspacePremium,
-                contentDescription = "Bỏ quảng cáo",
-                tint = Color.White
-            )
-        }
+/** Ghi rõ bằng chữ vì gói mua chỉ bỏ quảng cáo, không mở thêm tính năng. */
+@Composable
+private fun RemoveAdsButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PremiumGold,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        contentPadding = PaddingValues(horizontal = 12.dp)
+    ) {
+        Icon(
+            Icons.Filled.WorkspacePremium,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Bỏ quảng cáo", fontSize = TextSize.Hint, fontWeight = FontWeight.SemiBold)
     }
 }
 

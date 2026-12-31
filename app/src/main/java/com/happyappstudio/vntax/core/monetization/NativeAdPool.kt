@@ -29,7 +29,7 @@ object NativeAdPool {
         return entry
     }
 
-    /** Màn hình đã đóng: giữ quảng cáo lại cho màn hình sau. */
+    /** Màn hình đã đóng: chỉ giữ lại quảng cáo mà người dùng chưa nhìn thấy. */
     fun giveBack(entry: AdShelf.Entry<NativeAd>) {
         if (PremiumState.isPremium.value) entry.ad.destroy()
         else shelf.giveBack(entry, SystemClock.elapsedRealtime())
@@ -44,15 +44,21 @@ object NativeAdPool {
         ) return
 
         isLoading = true
+        var entry: AdShelf.Entry<NativeAd>? = null
 
         AdLoader.Builder(activity, BuildConfig.ADMOB_NATIVE_ID)
             .forNativeAd {
                 isLoading = false
                 backoff.onLoaded()
-                shelf.put(it, SystemClock.elapsedRealtime())
+                entry = shelf.put(it, SystemClock.elapsedRealtime())
                 Log.d(TAG, "Native loaded")
             }
             .withAdListener(object : AdListener() {
+                override fun onAdImpression() {
+                    entry?.isSeen = true
+                    Log.d(TAG, "Native impression")
+                }
+
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     isLoading = false
                     backoff.onFailed(SystemClock.elapsedRealtime())
